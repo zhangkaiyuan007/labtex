@@ -1,0 +1,11 @@
+{
+  // Playwright specs and the e2e harness (ARCH §9.6). Playwright loads them itself; tsc only checks them.
+  // Node types for the harness, DOM libs for the browser-side callbacks passed to page.evaluate().
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../node_modules/.cache/tsbuild/e2e.tsbuildinfo",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["**/*.ts"]
+}

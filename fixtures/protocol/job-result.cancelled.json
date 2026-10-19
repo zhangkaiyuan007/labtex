@@ -1,0 +1,32 @@
+{
+  "protocol": 1,
+  "jobId": "mgqakpyw-cc22",
+  "status": "cancelled",
+  "reason": "killed",
+  "exitCode": null,
+  "hasPdf": false,
+  "artifacts": [],
+  "coldStart": false,
+  "memoize": null,
+  "format": {
+    "state": "disabled",
+    "key": null,
+    "hint": "policy_off"
+  },
+  "scan": {
+    "errors": 0,
+    "warnings": 0,
+    "passes": 0
+  },
+  "timings": {
+    "syncMs": 3,
+    "engineMs": 412,
+    "collectMs": 0,
+    "totalMs": 416,
+    "filesWritten": 2,
+    "cpuMs": null,
+    "memPeakMb": null
+  },
+  "stdoutTail": "",
+  "error": null
+}

@@ -1,0 +1,17 @@
+#!/bin/sh
+# /usr/local/bin/labtex → this file (ln -s /opt/labtex/deploy/labtex /usr/local/bin/labtex), ARCH §10.6.
+# Runs the operations CLI (packages/server/src/cli/main.ts) as the labtex user, who owns /var/lib/labtex:
+# run as root, SQLite would leave root-owned files next to the database that core can then no longer open.
+#   labtex doctor | verify [--full] | backup <dir> | restore <dir> | admin:create --username <u> | …
+set -eu
+LABTEX_USER="${LABTEX_USER:-labtex}"
+if [ "$(id -un)" != "$LABTEX_USER" ]; then
+  if [ "$(id -u)" = 0 ]; then
+    exec runuser -u "$LABTEX_USER" -- "$0" "$@"
+  fi
+  exec sudo -u "$LABTEX_USER" -- "$0" "$@"
+fi
+# The caller's working directory (e.g. /root) may be closed to the labtex user; give paths as absolute paths.
+cd "$PWD" 2>/dev/null || cd /
+export LABTEX_CONFIG="${LABTEX_CONFIG:-/etc/labtex/core.json}"
+exec "${LABTEX_NODE:-/usr/bin/node}" "${LABTEX_HOME:-/opt/labtex}/packages/server/src/cli/main.ts" "$@"

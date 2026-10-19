@@ -1,0 +1,385 @@
+/* Dialogs of the projects feature (DESIGN §2.8, §2.11, §2.12). */
+
+.lt-pfield {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--lt-space-3);
+  margin-bottom: var(--lt-space-3);
+}
+
+.lt-pfield-label {
+  padding-top: 6px;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  color: var(--lt-text-2);
+}
+
+.lt-pfield[data-readonly] .lt-pfield-label {
+  padding-top: 0;
+}
+
+.lt-pfield-control {
+  min-width: 0;
+}
+
+.lt-pfield-hint,
+.lt-pfield-error {
+  margin: var(--lt-space-1) 0 0;
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+}
+
+.lt-pfield-error {
+  color: var(--lt-danger);
+}
+
+.lt-pfield-value {
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+  color: var(--lt-text-1);
+}
+
+.lt-pselect {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.lt-pselect select {
+  appearance: none;
+  width: 100%;
+  height: var(--lt-control-md);
+  padding: 0 var(--lt-space-8) 0 var(--lt-space-3);
+  border: 1px solid var(--lt-border-strong);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+  font: inherit;
+  font-size: var(--lt-fs-base);
+  cursor: pointer;
+}
+
+.lt-pselect select:focus-visible {
+  outline: none;
+  border-color: var(--lt-accent);
+  box-shadow: 0 0 0 3px var(--lt-focus);
+}
+
+.lt-pselect select:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The role picker's button (fields.tsx RolePicker): the select's box, as a button. */
+.lt-prole {
+  box-sizing: border-box;
+  height: var(--lt-control-md);
+  padding: 0 var(--lt-space-8) 0 var(--lt-space-3);
+  border: 1px solid var(--lt-border-strong);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+  font: inherit;
+  font-size: var(--lt-fs-base);
+  text-align: start;
+  cursor: pointer;
+}
+
+.lt-prole:focus-visible,
+.lt-prole[aria-expanded="true"] {
+  outline: none;
+  border-color: var(--lt-accent);
+}
+
+.lt-prole:focus-visible {
+  box-shadow: 0 0 0 3px var(--lt-focus);
+}
+
+.lt-prole:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.lt-prole-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lt-pselect-icon {
+  position: absolute;
+  inset-inline-end: var(--lt-space-2-5);
+  color: var(--lt-text-3);
+  pointer-events: none;
+}
+
+.lt-psection {
+  margin-top: var(--lt-space-6);
+}
+
+.lt-psection:first-child {
+  margin-top: 0;
+}
+
+.lt-psection-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--lt-space-2);
+  margin: 0 0 var(--lt-space-3);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+  color: var(--lt-text-2);
+}
+
+.lt-psection-aside {
+  margin-inline-start: auto;
+  font-weight: var(--lt-weight-regular);
+  font-size: var(--lt-fs-xs);
+  color: var(--lt-text-3);
+}
+
+.lt-pinline {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+}
+
+.lt-pinline > .lt-input,
+.lt-pinline > .lt-pselect {
+  flex: 1;
+  min-width: 0;
+}
+
+.lt-pnote {
+  margin: var(--lt-space-1) 0 0;
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+}
+
+.lt-pwarn {
+  margin: var(--lt-space-1) 0 0;
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-warning);
+}
+
+/* New paper: template cards 160 × 96 (radio), the zip drop zone 96 high with a 2px dashed border. */
+
+.lt-templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--lt-space-2);
+  margin: 0 0 var(--lt-space-3);
+  padding: 0;
+  border: 0;
+}
+
+.lt-templates[disabled] {
+  opacity: 0.4;
+}
+
+.lt-template {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-1);
+  min-height: 96px;
+  padding: var(--lt-space-3);
+  border: 1px solid var(--lt-border);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-bg-surface);
+  cursor: pointer;
+}
+
+.lt-template:has(input:checked) {
+  border-color: var(--lt-accent);
+  background: var(--lt-bg-selected);
+}
+
+.lt-template:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--lt-focus);
+}
+
+/* The radio itself, invisible and stretched over its card: a click anywhere on the card lands on it. */
+.lt-template input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.lt-templates[disabled] .lt-template {
+  cursor: default;
+}
+
+.lt-template-title {
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+  font-weight: var(--lt-weight-semibold);
+  color: var(--lt-text-1);
+}
+
+.lt-template-desc {
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+}
+
+.lt-dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lt-space-2);
+  min-height: 96px;
+  padding: var(--lt-space-3);
+  border: 2px dashed var(--lt-border-strong);
+  border-radius: var(--lt-radius-lg);
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-sm);
+  text-align: center;
+  cursor: pointer;
+}
+
+.lt-dropzone[data-over] {
+  border-color: var(--lt-accent);
+  background: var(--lt-bg-selected);
+}
+
+.lt-dropzone[data-file] {
+  justify-content: space-between;
+  cursor: default;
+  border-style: solid;
+}
+
+.lt-dropzone-file {
+  font-weight: var(--lt-weight-semibold);
+  color: var(--lt-text-1);
+}
+
+/* Share dialog: member rows 48, 32px avatars. */
+
+.lt-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lt-member {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-3);
+  min-height: var(--lt-space-12);
+}
+
+.lt-member-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lt-member-display {
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+  color: var(--lt-text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lt-member-sub {
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+}
+
+.lt-member-role {
+  flex: none;
+  width: 120px;
+}
+
+.lt-member-role-text {
+  flex: none;
+  font-size: var(--lt-fs-sm);
+  color: var(--lt-text-2);
+}
+
+.lt-divider {
+  height: 1px;
+  margin: var(--lt-space-4) 0;
+  border: 0;
+  background: var(--lt-border-subtle);
+}
+
+.lt-picker {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.lt-picker-list {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + var(--lt-space-1));
+  z-index: var(--lt-z-popover);
+  max-height: 220px;
+  overflow: auto;
+  margin: 0;
+  padding: var(--lt-space-1);
+  list-style: none;
+  border: 1px solid var(--lt-float-border);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-bg-float);
+  box-shadow: var(--lt-shadow-2);
+}
+
+.lt-picker-option {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  height: var(--lt-control-md);
+  padding: 0 var(--lt-space-2);
+  border-radius: var(--lt-radius-sm);
+  font-size: var(--lt-fs-sm);
+  cursor: pointer;
+}
+
+.lt-picker-option[aria-selected='true'] {
+  background: var(--lt-bg-hover);
+}
+
+.lt-danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lt-space-3);
+  margin-bottom: var(--lt-space-2);
+  font-size: var(--lt-fs-sm);
+  color: var(--lt-text-2);
+}
+
+.lt-member-more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--lt-control-xs);
+  height: var(--lt-control-xs);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lt-radius-xs);
+  background: none;
+  color: var(--lt-text-2);
+  cursor: pointer;
+}
+
+button.lt-member-more:hover {
+  background: var(--lt-bg-hover);
+}

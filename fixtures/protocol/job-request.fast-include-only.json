@@ -1,0 +1,47 @@
+{
+  "protocol": 1,
+  "jobId": "mgqakp74-tt11",
+  "projectId": 12,
+  "stage": "fast",
+  "compiler": "pdflatex",
+  "mainPath": "main.tex",
+  "shellEscape": "off",
+  "includeOnly": [
+    "chapters/intro"
+  ],
+  "formatPolicy": "off",
+  "memoize": false,
+  "allowProjectLatexmkrc": false,
+  "manifest": [
+    {
+      "path": "main.tex",
+      "hash": "6659f7fbca2c17ab4ed59323c3df4c03ae8226b6a71c9d4b23e89c08f1f52511",
+      "size": 79
+    },
+    {
+      "path": "chapters/intro.tex",
+      "hash": "13e3454f06d56381fa34d2367d754d18c0edf551d12dd69ba2d1d2922e0260b3",
+      "size": 29
+    },
+    {
+      "path": "refs.bib",
+      "hash": "f8164bdf5736464c2c1a56e280144430961a721a929b9b914e6f83c1f15f3dda",
+      "size": 84
+    },
+    {
+      "path": "figures/plot.pdf",
+      "hash": "115d3fadec38e26c380fbcb8668cff09379035727521cc313e09707402734017",
+      "size": 18342
+    }
+  ],
+  "outDir": "12/mgqakp74-tt11.tmp",
+  "limits": {
+    "timeoutMs": 60000,
+    "memoryMb": 2048,
+    "cpuPercent": 200,
+    "tasksMax": 256,
+    "fsizeMb": 1024,
+    "tmpMb": 256,
+    "outputMaxMb": 300
+  }
+}

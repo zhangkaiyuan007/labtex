@@ -1,0 +1,16 @@
+{
+  "protocol": 1,
+  "projectId": 7,
+  "compiler": "xelatex",
+  "mainPath": "paper/main.tex",
+  "key": "560f2d91c19614cbe4a6eda4b809b063acfb9619b6fcaed8794fda6247b6275d",
+  "limits": {
+    "timeoutMs": 120000,
+    "memoryMb": 2048,
+    "cpuPercent": 200,
+    "tasksMax": 256,
+    "fsizeMb": 1024,
+    "tmpMb": 256,
+    "outputMaxMb": 300
+  }
+}

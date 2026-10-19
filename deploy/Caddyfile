@@ -1,0 +1,48 @@
+# Caddy in front of labtex core (ARCH §10.1). Install: deploy/RUNBOOK.md §2.10.
+#   sed 's/tex.lab.example/<your domain>/' deploy/Caddyfile > /etc/caddy/Caddyfile
+#   caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+#
+# - Automatic HTTPS: the domain's A (and AAAA) record must point here and ports 80/443 must be open.
+# - HTTP/2 lifts the six-connections-per-origin limit of HTTP/1.1 (one SSE stream per tab would eat them);
+#   HTTP/3 (QUIC, UDP 443 in the firewall) avoids TCP head-of-line blocking on lossy cross-border links.
+#   Browsers fall back to HTTP/2 by themselves where QUIC is blocked.
+# - Client addresses: Caddy trusts no incoming X-Forwarded-For and sets it to the address that connected to it;
+#   core trusts only loopback (http.trustedProxies = ["127.0.0.1", "::1"]), so both agree and core's
+#   clientIp() sees the user's address (rate limits, the session list). With a CDN or another proxy in front of
+#   Caddy, list its ranges in BOTH places: trusted_proxies below and http.trustedProxies in core.json.
+# - Never override Cache-Control: core sends no-cache for /sw.js and index.html and immutable for /assets/*;
+#   a long-cached /sw.js keeps every user on the old version (§8.9).
+{
+	# email admin@lab.example
+	servers {
+		# Caddy's default, spelled out: h3 needs UDP 443 open (nftables and the cloud security group).
+		protocols h1 h2 h3
+		# Only with a CDN / proxy in front of Caddy; the same ranges go into core's http.trustedProxies:
+		# trusted_proxies static 203.0.113.0/24
+	}
+}
+
+tex.lab.example {
+	# Compresses only dynamic responses: static files come precompressed from core (Content-Encoding set),
+	# and Caddy leaves those alone. Not the event stream: its frames are small and must leave the moment they
+	# are written, which through a compressor rests on the encoder being flushed with every frame. Not the
+	# collaboration WebSocket (/collab) either: the upgrade must not pass through encode, and the socket is
+	# already compressed end to end by permessage-deflate, which core negotiates with the browser.
+	@compressible not path /api/events /collab
+	encode @compressible zstd gzip
+
+	# Must be at least core's http.maxBodyBytes (default 100 MiB); core then answers oversized bodies with a
+	# 413 that carries details.maxBytes, which the zip import shows.
+	request_body {
+		max_size 256MB
+	}
+
+	# HTTPS only, from now on, for this name (passwords are typed here). No includeSubDomains: other names
+	# under the same domain are not ours to decide.
+	header Strict-Transport-Security "max-age=31536000"
+
+	reverse_proxy 127.0.0.1:3001 {
+		# Server-sent events (/api/events) must reach the browser as they are written, not when a buffer fills.
+		flush_interval -1
+	}
+}

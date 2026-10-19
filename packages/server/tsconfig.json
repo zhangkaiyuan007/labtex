@@ -1,0 +1,11 @@
+{
+  // Core runs these .ts files directly on Node 24 (type stripping); tsc only checks them.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // tsc -b records incremental state next to the project unless told otherwise; keep it out of the tree.
+    "tsBuildInfoFile": "../../node_modules/.cache/tsbuild/server.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"],
+  "references": [{ "path": "../shared" }]
+}

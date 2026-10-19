@@ -1,0 +1,33 @@
+/* Target tile (DESIGN §1.4, §3.5): object-colour gradient, white initials. */
+.lt-tile {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  background: linear-gradient(var(--o-top), var(--o));
+  color: var(--lt-text-on-accent);
+  font-size: var(--lt-fs-base);
+  line-height: 1;
+  font-weight: var(--lt-weight-semibold);
+  user-select: none;
+}
+.lt-tile[data-shape="squircle"] { border-radius: var(--lt-radius-squircle); font-size: var(--lt-fs-md); }
+/* Document tile: radius 6, top-right 25% folded down (Telegram file icon). */
+.lt-tile[data-shape="document"] {
+  border-radius: var(--lt-radius-sm);
+  clip-path: polygon(0 0, 75% 0, 100% 25%, 100% 100%, 0 100%);
+}
+.lt-tile[data-shape="document"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 25%;
+  height: 25%;
+  border-bottom-left-radius: 2px;
+  background: linear-gradient(45deg, color-mix(in srgb, var(--lt-text-on-accent) 45%, var(--o)) 50%, transparent 50%);
+}

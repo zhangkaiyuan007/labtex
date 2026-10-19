@@ -1,0 +1,17 @@
+{
+  // The SPA is bundled by Vite, so resolution follows the bundler rules; DOM libs, React 19 JSX.
+  // vite.config.ts is evaluated by Vite itself (Node context) and is deliberately not part of this
+  // DOM project, so browser code cannot accidentally see Node globals.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // tsc -b records incremental state next to the project unless told otherwise; keep it out of the tree.
+    "tsBuildInfoFile": "../../node_modules/.cache/tsbuild/web.tsbuildinfo",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": ["vite/client"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "references": [{ "path": "../shared" }]
+}

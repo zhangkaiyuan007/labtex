@@ -1,0 +1,9 @@
+# Build context exclusions for Dockerfile.core and Dockerfile.worker (BuildKit reads <Dockerfile>.dockerignore
+# next to the Dockerfile, so the repository root needs no .dockerignore of its own).
+.git
+**/node_modules
+target
+.data
+packages/web/dist
+test-results
+playwright-report

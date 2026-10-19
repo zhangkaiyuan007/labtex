@@ -1,0 +1,36 @@
+{
+  "name": "labtex",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:worker": "cargo test -p labtex-worker",
+    "test:cgroup": "systemd-run --user --scope --quiet -p Delegate=yes cargo test -p labtex-worker -- --ignored cgroup",
+    "test:tectonic": "cargo build -p labtex-worker && cargo test -p labtex-worker -- --ignored tectonic && vitest run --project server -t tectonic",
+    "build:web": "vite build packages/web && node scripts/precompress.mjs packages/web/dist",
+    "build:worker": "cargo build --release -p labtex-worker",
+    "grammar": "node scripts/gen-grammar.mjs",
+    "warm:tectonic": "node scripts/warm-tectonic.mjs",
+    "e2e": "playwright test",
+    "ci": "bash scripts/ci.sh"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "@vitejs/plugin-react": "6.1.2",
+    "vitest": "5.0.4",
+    "happy-dom": "21.0.1",
+    "@playwright/test": "1.64.0",
+    "@lezer/generator": "1.8.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/node": "24.19.2",
+    "@types/markdown-it": "14.2.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/dom": "10.4.2"
+  }
+}

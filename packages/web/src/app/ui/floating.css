@@ -1,0 +1,25 @@
+/* Shared look of floating surfaces — menus, popovers, hover cards (DESIGN §3.3, §3.9, §4.0):
+   --lt-bg-float, radius 8, --lt-shadow-2, and in dark mode a 1px border instead of relying on the shadow
+   (--lt-float-border is transparent in the light theme). */
+.lt-float {
+  z-index: var(--lt-z-popover);
+  box-sizing: border-box;
+  border: 1px solid var(--lt-float-border);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-bg-float);
+  color: var(--lt-text-1);
+  box-shadow: var(--lt-shadow-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+  animation: lt-float-in var(--lt-dur-fast) var(--lt-ease-out);
+}
+.lt-float:focus { outline: none; }   /* the container only holds focus for arrow keys; items show focus */
+.lt-float[data-state="closing"] {
+  opacity: 0;
+  transition: opacity var(--lt-dur-fast) var(--lt-ease-in);
+  pointer-events: none;
+}
+
+@keyframes lt-float-in {
+  from { opacity: 0; }
+}

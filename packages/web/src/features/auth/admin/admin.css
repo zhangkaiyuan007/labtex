@@ -1,0 +1,242 @@
+/* Admin page (DESIGN §2.9): navigation 220 (items 32 high, 13/18, sub-items indented 16, selected item on
+   --lt-bg-selected in --lt-accent-text-strong), content at most 720, a 52-high save bar stuck to the bottom. */
+.lt-adminpage-body {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  min-height: 0;
+}
+.lt-adminpage-nav {
+  position: sticky;
+  top: var(--lt-header-h);
+  flex: none;
+  box-sizing: border-box;
+  width: 220px;
+  height: calc(100dvh - var(--lt-header-h));
+  overflow-y: auto;
+  padding: var(--lt-space-4) var(--lt-space-2);
+  border-right: 1px solid var(--lt-border-subtle);
+}
+.lt-adminpage-nav-list, .lt-adminpage-nav-sub { margin: 0; padding: 0; list-style: none; }
+.lt-adminpage-nav-item {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--lt-space-3);
+  border-radius: var(--lt-radius-md);
+  color: var(--lt-text-1);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lt-adminpage-nav-item:hover { background: var(--lt-bg-hover); }
+.lt-adminpage-nav-item[aria-current="page"] {
+  background: var(--lt-bg-selected);
+  color: var(--lt-accent-text-strong);
+  font-weight: var(--lt-weight-medium);
+}
+.lt-adminpage-nav-item[data-sub] { padding-left: calc(var(--lt-space-3) + var(--lt-space-4)); color: var(--lt-text-2); }
+.lt-adminpage-content {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  max-width: calc(720px + 2 * var(--lt-space-8));
+  padding: var(--lt-space-6) var(--lt-space-8) 0;
+}
+/* Below 900 the navigation becomes a scrolling row above the content; the group anchors are left out. */
+@media (max-width: 899px) {
+  .lt-adminpage-body { flex-direction: column; align-items: stretch; }
+  .lt-adminpage-nav {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: var(--lt-space-2) var(--lt-space-3);
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--lt-border-subtle);
+  }
+  .lt-adminpage-nav-list { display: flex; gap: var(--lt-space-1); }
+  .lt-adminpage-nav-sub { display: none; }
+  .lt-adminpage-content { max-width: none; padding: var(--lt-space-4) var(--lt-space-4) 0; }
+}
+.lt-adminpage-section-end { height: var(--lt-space-16); }
+
+.lt-adminpage-forbidden {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lt-space-3);
+  padding: var(--lt-space-12) 0;
+}
+.lt-adminpage-forbidden-text { margin: 0; color: var(--lt-text-2); font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm-multi); }
+.lt-adminpage-error {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-3);
+  padding: var(--lt-space-6) 0;
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+}
+
+/* --------------------------------------------------------------------------------------------------------- 运行参数 */
+.lt-adminpage-group { scroll-margin-top: calc(var(--lt-header-h) + var(--lt-space-4)); }
+.lt-adminpage-group + .lt-adminpage-group { margin-top: var(--lt-space-10); }
+.lt-adminpage-rows { margin-top: var(--lt-space-2); }
+
+/* Number box: 120 wide, unit inside on the right in --lt-text-3. */
+.lt-adminpage-number { display: inline-flex; align-items: center; gap: var(--lt-space-3); }
+.lt-adminpage-number-box { width: 120px; }
+.lt-adminpage-number-box .lt-input-field { text-align: right; font-variant-numeric: tabular-nums; }
+.lt-adminpage-unit { padding-right: var(--lt-space-2-5); color: var(--lt-text-3); font-size: var(--lt-fs-sm); white-space: nowrap; }
+.lt-adminpage-reported { color: var(--lt-text-3); font-size: var(--lt-fs-xs); line-height: var(--lt-lh-xs); }
+.lt-adminpage-text { width: 240px; }
+.lt-adminpage-select { width: 160px; }
+
+/* Checkbox with its label: "不限" next to a number, and the choices of a multi-select (32 high). */
+.lt-adminpage-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-space-1-5);
+  height: var(--lt-control-md);
+  color: var(--lt-text-1);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lt-adminpage-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--lt-accent); cursor: pointer; }
+.lt-adminpage-check[data-disabled] { color: var(--lt-text-disabled); cursor: default; }
+.lt-adminpage-multi { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: var(--lt-space-3); }
+
+/* Read-only facts (编译服务, 关于): label / value rows under a 13/18 600 heading. */
+.lt-adminpage-facts {
+  margin-top: var(--lt-space-4);
+  padding: var(--lt-space-3) var(--lt-space-4);
+  border-radius: var(--lt-radius-lg);
+  background: var(--lt-bg-muted);
+}
+.lt-adminpage-facts-title {
+  margin: 0;
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-adminpage-facts-note { margin: var(--lt-space-0-5) 0 var(--lt-space-2); color: var(--lt-text-3); font-size: var(--lt-fs-xs); line-height: var(--lt-lh-xs); }
+.lt-adminpage-facts dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--lt-space-1) var(--lt-space-4);
+  margin: 0;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+}
+.lt-adminpage-facts dt { color: var(--lt-text-2); }
+.lt-adminpage-facts dd { margin: 0; color: var(--lt-text-1); overflow-wrap: anywhere; }
+.lt-adminpage-facts [data-tone="warning"] { color: var(--lt-warning); }
+.lt-adminpage-facts ul { margin: var(--lt-space-2) 0 0; padding-left: var(--lt-space-4); color: var(--lt-text-2); font-size: var(--lt-fs-xs); line-height: var(--lt-lh-xs); }
+
+/* Save bar: 52 high, stuck to the bottom of the viewport while there are unsaved changes. */
+.lt-adminpage-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--lt-z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  height: 52px;
+  margin-top: var(--lt-space-6);
+  padding: 0 var(--lt-space-1);
+  border-top: 1px solid var(--lt-border-subtle);
+  background: var(--lt-bg-surface);
+}
+.lt-adminpage-savebar-text { flex: 1; min-width: 0; color: var(--lt-text-2); font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm); }
+.lt-adminpage-savebar-text[data-tone="danger"] { color: var(--lt-danger); }
+
+/* --------------------------------------------------------------------------------------------------------- tables */
+.lt-adminpage-toolbar { display: flex; align-items: center; gap: var(--lt-space-3); margin: var(--lt-space-4) 0 var(--lt-space-2); }
+.lt-adminpage-toolbar-gap { flex: 1; }
+.lt-adminpage-users td { height: 48px; }
+/* A long name must not push the ⋯ menu out of the 720 px column: names truncate (full text in title), the
+   short columns never wrap ("5 分钟前" on one line). */
+.lt-adminpage-trunc { max-width: 0; }
+.lt-adminpage-trunc[data-col="name"] { width: 28%; }
+.lt-adminpage-trunc[data-col="username"] { width: 18%; }
+.lt-adminpage-trunc > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lt-adminpage-users .lt-adminpage-nowrap, .lt-adminpage-users th { white-space: nowrap; }
+.lt-adminpage-audit td { height: 36px; }
+.lt-adminpage-audit td, .lt-adminpage-audit th { vertical-align: top; }
+.lt-adminpage-audit td { padding-top: var(--lt-space-2); padding-bottom: var(--lt-space-2); height: auto; min-height: 36px; }
+.lt-adminpage-online { display: inline-flex; align-items: center; gap: var(--lt-space-1-5); }
+.lt-adminpage-online::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lt-online);
+}
+.lt-adminpage-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--lt-weight-medium); }
+.lt-adminpage-name[data-ucolor] { color: var(--u); }
+.lt-adminpage-mono { font-family: var(--lt-font-mono); font-size: var(--lt-fs-xs); }
+.lt-adminpage-details summary { color: var(--lt-accent-text); cursor: pointer; font-size: var(--lt-fs-xs); }
+.lt-adminpage-details pre {
+  max-width: 320px;
+  margin: var(--lt-space-1) 0 0;
+  padding: var(--lt-space-2);
+  overflow: auto;
+  border-radius: var(--lt-radius-sm);
+  background: var(--lt-bg-muted);
+  font-family: var(--lt-font-mono);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lt-adminpage-more { display: flex; justify-content: center; padding: var(--lt-space-4) 0; }
+
+/* 网络: sortable headers (a button filling the cell, a 12px arrow on the sorted one), signal bars before numbers. */
+.lt-adminpage-net th[aria-sort] { padding: 0; }
+.lt-adminpage-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--lt-space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.lt-adminpage-sort[data-align="end"] { justify-content: flex-end; }
+.lt-adminpage-sort:hover { color: var(--lt-text-1); }
+.lt-adminpage-sort-arrow { width: 12px; font-size: 12px; line-height: 1; }
+.lt-adminpage-netvalue { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--lt-space-2); }
+.lt-adminpage-empty {
+  margin: 0;
+  padding: var(--lt-space-12) 0;
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  text-align: center;
+}
+.lt-adminpage-net-spinner { display: inline-flex; margin-left: var(--lt-space-2); vertical-align: middle; }
+
+/* Reset-password result: the temporary password in mono 16/24 with [复制]. */
+.lt-adminpage-temp { display: flex; align-items: center; gap: var(--lt-space-2); margin: var(--lt-space-3) 0; }
+.lt-adminpage-temp-value {
+  flex: 1;
+  min-width: 0;
+  padding: var(--lt-space-1-5) var(--lt-space-3);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-bg-muted);
+  font-family: var(--lt-font-mono);
+  font-size: var(--lt-fs-md);
+  line-height: var(--lt-lh-md);
+  letter-spacing: 0.04em;
+  user-select: all;
+}
+.lt-adminpage-dialog-text { margin: 0; color: var(--lt-text-2); font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm-multi); }

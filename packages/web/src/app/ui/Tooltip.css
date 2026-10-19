@@ -1,0 +1,44 @@
+/* Tooltip (DESIGN §4.0): --lt-bg-inverse, 12/16, padding 4 8, radius 6, max 320. */
+.lt-tooltip {
+  z-index: var(--lt-z-tooltip);
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1-5);
+  box-sizing: border-box;
+  max-width: 320px;
+  padding: var(--lt-space-1) var(--lt-space-2);
+  border-radius: var(--lt-radius-sm);
+  background: var(--lt-bg-inverse);
+  color: var(--lt-text-inverse);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  font-weight: var(--lt-weight-regular);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  animation: lt-tooltip-in var(--lt-dur-fast) var(--lt-ease-out);
+}
+.lt-tooltip[data-state="closing"] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--lt-dur-fast) var(--lt-ease-in);
+}
+.lt-tooltip-keys { display: inline-flex; gap: var(--lt-space-0-5); flex: none; }
+
+/* Keycap: 11/16, padding 0 4, radius 4, the inverse background lifted by 16 % of the inverse text colour. */
+.lt-kbd {
+  display: inline-block;
+  min-width: 16px;
+  padding: 0 var(--lt-space-1);
+  border-radius: var(--lt-radius-xs);
+  background: color-mix(in srgb, var(--lt-bg-inverse), var(--lt-text-inverse) 16%);
+  font: inherit;
+  font-size: var(--lt-fs-2xs);
+  line-height: var(--lt-lh-2xs);
+  font-weight: var(--lt-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+@keyframes lt-tooltip-in {
+  from { opacity: 0; }
+}

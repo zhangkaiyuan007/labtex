@@ -1,0 +1,48 @@
+/* Input (DESIGN §4.0). The wrapper draws the box so leading/trailing slots sit inside the border. */
+.lt-input {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--lt-control-md);
+  padding: 0 10px;
+  gap: var(--lt-space-1-5);
+  border: 1px solid var(--lt-border-strong);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+  transition: border-color var(--lt-dur-instant) var(--lt-ease-standard), box-shadow var(--lt-dur-instant) var(--lt-ease-standard);
+}
+.lt-input[data-size="lg"] { height: var(--lt-control-lg); }
+.lt-input:has(.lt-input-slot:last-child) { padding-right: var(--lt-space-1); }
+
+.lt-input-field {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;   /* the wrapper shows focus (:focus-within below) */
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+}
+.lt-input-field::placeholder { color: var(--lt-text-3); opacity: 1; }
+
+.lt-input:focus-within {
+  border-color: var(--lt-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lt-accent) 24%, transparent);
+}
+.lt-input[data-invalid],
+.lt-input[data-invalid]:focus-within { border-color: var(--lt-danger); }
+.lt-input[data-disabled] { background: var(--lt-bg-muted); color: var(--lt-text-disabled); }
+
+.lt-input-slot { display: inline-flex; align-items: center; flex: none; color: var(--lt-text-2); }
+
+/* Phones (< 600, and landscape phones ≤ 950 × 450): 16px text so iOS Safari does not zoom into the
+   field (DESIGN §2.10). */
+@media (max-width: 599px), (max-width: 950px) and (max-height: 450px) {
+  .lt-input-field { font-size: var(--lt-fs-md); line-height: var(--lt-lh-md); }
+}

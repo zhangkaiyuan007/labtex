@@ -1,0 +1,46 @@
+/* Colour picker (DESIGN §2.1 选颜色): 24px swatches 8 apart; selected = 2px gap + 2px --lt-text-1 ring. */
+.lt-colorpicker { display: flex; flex-direction: column; gap: var(--lt-space-2); }
+.lt-colorpicker-swatches { display: flex; flex-wrap: wrap; gap: var(--lt-space-2); }
+.lt-colorpicker-swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--u);
+  cursor: pointer;
+  transition: box-shadow var(--lt-dur-instant) var(--lt-ease-standard);
+}
+.lt-colorpicker-swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--lt-bg-surface), 0 0 0 4px var(--lt-text-1); }
+.lt-colorpicker-swatch:disabled { opacity: .4; cursor: default; }
+.lt-colorpicker-swatch:focus-visible { outline-offset: 4px; }
+
+/* Preview: a 2px caret, a name tag (remote-cursor label) and a chat name, in the chosen colour. */
+.lt-colorpicker-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1-5);
+  min-height: 20px;
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+}
+.lt-colorpicker-preview-label { color: var(--lt-text-3); }
+.lt-colorpicker-caret { width: 2px; height: 18px; background: var(--u); }
+.lt-colorpicker-tag {
+  margin-left: calc(-1 * var(--lt-space-1-5));
+  align-self: flex-start;
+  padding: 0 var(--lt-space-1);
+  border-radius: var(--lt-radius-xs);
+  background: var(--u);
+  color: var(--lt-user-on);
+  font-size: var(--lt-fs-2xs);
+  line-height: var(--lt-lh-2xs);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-colorpicker-chat { margin-left: var(--lt-space-3); color: var(--lt-text-1); }
+.lt-colorpicker-chat-name { color: var(--u); font-weight: var(--lt-weight-semibold); }
+/* Not chosen yet: neutral colours until the user picks one (the server assigns one otherwise). */
+.lt-colorpicker-preview[data-unset] .lt-colorpicker-caret,
+.lt-colorpicker-preview[data-unset] .lt-colorpicker-tag { background: var(--lt-bg-muted-strong); color: var(--lt-text-2); }
+.lt-colorpicker-preview[data-unset] .lt-colorpicker-chat-name { color: var(--lt-text-2); }

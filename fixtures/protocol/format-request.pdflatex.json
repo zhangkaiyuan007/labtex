@@ -1,0 +1,16 @@
+{
+  "protocol": 1,
+  "projectId": 12,
+  "compiler": "pdflatex",
+  "mainPath": "main.tex",
+  "key": "696334cd3c63dab7719eb26821fd75ef9a9750544b63115055fb63315137d5bf",
+  "limits": {
+    "timeoutMs": 120000,
+    "memoryMb": 2048,
+    "cpuPercent": 200,
+    "tasksMax": 256,
+    "fsizeMb": 1024,
+    "tmpMb": 256,
+    "outputMaxMb": 300
+  }
+}

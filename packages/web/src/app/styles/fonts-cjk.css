@@ -1,0 +1,6 @@
+/* Noto Sans SC, the self-hosted Chinese fallback (DESIGN §3.7): only 400 and 600, and not part of the entry
+   stylesheet. app/fonts.ts loads this file after the first paint; until then (and on every system that has
+   PingFang, Hiragino, YaHei or Noto CJK installed, which come first in --lt-font-ui) Chinese text uses the
+   system font. Each weight is ~100 unicode-range slices, so a page downloads only the slices it renders. */
+@import '@fontsource/noto-sans-sc/400.css';
+@import '@fontsource/noto-sans-sc/600.css';

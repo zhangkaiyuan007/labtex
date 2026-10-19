@@ -1,0 +1,193 @@
+/* /projects (DESIGN §2.11): header 48, tab row 36, table header 32 (12/16 600), rows 40. */
+
+.lt-plist {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--lt-bg-surface);
+}
+
+.lt-plist-head {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  height: var(--lt-header-h);
+  padding: 0 var(--lt-space-6) 0 var(--lt-space-3);
+  border-bottom: 1px solid var(--lt-border-subtle);
+}
+
+.lt-plist-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--lt-border);
+}
+
+.lt-plist-title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--lt-fs-md);
+  line-height: var(--lt-lh-md);
+  font-weight: var(--lt-weight-semibold);
+}
+
+.lt-plist-actions {
+  display: flex;
+  gap: var(--lt-space-2);
+}
+
+.lt-plist-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lt-space-4);
+  min-height: var(--lt-subbar-h);
+  padding: 0 var(--lt-space-6);
+  border-bottom: 1px solid var(--lt-border-subtle);
+}
+
+.lt-plist-filter {
+  width: 240px;
+}
+
+.lt-plist-body {
+  padding: 0 var(--lt-space-6) var(--lt-space-6);
+}
+
+.lt-plist-note {
+  margin: var(--lt-space-3) 0;
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+}
+
+.lt-plist-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-3);
+  margin: var(--lt-space-6) 0;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  color: var(--lt-text-2);
+}
+
+.lt-plist-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.lt-plist-table th {
+  height: var(--lt-control-md);
+  padding: 0 var(--lt-space-2);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  font-weight: var(--lt-weight-semibold);
+  color: var(--lt-text-2);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.lt-plist-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.lt-plist-table td {
+  height: var(--lt-control-lg);
+  padding: 0 var(--lt-space-2);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  vertical-align: middle;
+}
+
+.lt-plist-table tr[data-clickable] {
+  cursor: pointer;
+}
+
+.lt-plist-table tbody tr:hover {
+  background: var(--lt-bg-hover);
+}
+
+/* The name column takes the room the others leave, and a long title stays on one line, ellipsed: rows are
+   40 high (a title wrapped onto three lines spilled over the rows above and below on phones). The cell
+   stays a table cell; `max-width: 0` lets it shrink below its content. */
+.lt-plist-name {
+  width: 100%;
+  max-width: 0;
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+  font-weight: var(--lt-weight-medium);
+}
+
+.lt-plist-name-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  min-width: 0;
+}
+
+.lt-plist-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lt-plist-name a,
+.lt-plist-channel a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.lt-plist-name a:hover,
+.lt-plist-channel a:hover {
+  text-decoration: underline;
+}
+
+.lt-plist-channel {
+  font-size: var(--lt-fs-sm);
+  color: var(--lt-text-2);
+  white-space: nowrap;
+}
+
+.lt-plist-time {
+  font-size: var(--lt-fs-xs);
+  color: var(--lt-text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lt-plist-left {
+  color: var(--lt-warning);
+}
+
+.lt-plist-more {
+  width: var(--lt-space-12);
+  text-align: end;
+}
+
+@media (max-width: 599px) {
+  .lt-plist-head,
+  .lt-plist-bar,
+  .lt-plist-body {
+    padding-inline: var(--lt-space-3);
+  }
+  .lt-plist-bar {
+    flex-wrap: wrap;
+  }
+  .lt-plist-filter {
+    width: 100%;
+  }
+  .lt-plist-table th:nth-child(2),
+  .lt-plist-table td:nth-child(2),
+  .lt-plist-table th:nth-child(3),
+  .lt-plist-table td:nth-child(3) {
+    display: none;
+  }
+}

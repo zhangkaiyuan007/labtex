@@ -1,0 +1,32 @@
+{
+  "protocol": 1,
+  "jobId": "mgqakp74-tt11",
+  "status": "timeout",
+  "reason": null,
+  "exitCode": null,
+  "hasPdf": false,
+  "artifacts": [],
+  "coldStart": false,
+  "memoize": null,
+  "format": {
+    "state": "disabled",
+    "key": null,
+    "hint": "include_only"
+  },
+  "scan": {
+    "errors": 0,
+    "warnings": 0,
+    "passes": 0
+  },
+  "timings": {
+    "syncMs": 2,
+    "engineMs": 60000,
+    "collectMs": 0,
+    "totalMs": 60003,
+    "filesWritten": 0,
+    "cpuMs": 59870,
+    "memPeakMb": 140
+  },
+  "stdoutTail": "",
+  "error": null
+}

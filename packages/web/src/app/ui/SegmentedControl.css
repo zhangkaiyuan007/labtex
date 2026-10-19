@@ -1,0 +1,42 @@
+/* SegmentedControl (DESIGN §4.0). */
+.lt-segmented {
+  display: inline-flex;
+  box-sizing: border-box;
+  height: var(--lt-control-sm);
+  padding: var(--lt-space-0-5);
+  gap: var(--lt-space-0-5);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-bg-muted);
+}
+.lt-segmented[data-block] { display: flex; width: 100%; }
+.lt-segmented[data-block] > .lt-segment { flex: 1; }
+
+.lt-segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lt-space-1-5);
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--lt-radius-sm);
+  background: transparent;
+  color: var(--lt-text-2);
+  font: inherit;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--lt-dur-instant) var(--lt-ease-standard), color var(--lt-dur-instant) var(--lt-ease-standard);
+}
+.lt-segment:hover:not(:disabled):not([aria-checked="true"]) { color: var(--lt-text-1); }
+.lt-segment[aria-checked="true"] {
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+  box-shadow: var(--lt-shadow-1);
+}
+.lt-segment:disabled { opacity: .4; cursor: default; }
+.lt-segment:focus-visible { outline-offset: -2px; }
+.lt-segment-icon { display: inline-flex; }
+.lt-segment-icon > svg { width: 16px; height: 16px; }

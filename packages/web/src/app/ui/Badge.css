@@ -1,0 +1,25 @@
+/* Badge (DESIGN §4.0). */
+.lt-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 18px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-accent);
+  color: var(--lt-text-on-accent);
+  font-size: var(--lt-fs-2xs);
+  line-height: 18px;
+  font-weight: var(--lt-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  animation: lt-badge-in var(--lt-dur-fast) var(--lt-ease-out);
+}
+.lt-badge[data-variant="muted"] { background: var(--lt-bg-muted-strong); color: var(--lt-text-2); }
+.lt-badge[data-variant="error"] { background: var(--lt-danger-fill); color: var(--lt-text-on-accent); }
+
+@keyframes lt-badge-in {
+  from { transform: scale(0); }
+}

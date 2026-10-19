@@ -1,0 +1,129 @@
+/* OutlinePanel (DESIGN §2.4 rail 面板：文件树 + 大纲, §4.5 在场徽标). Rows 28, text 13/20, 16 per level with a 1px
+   guide line, current heading on --lt-bg-selected in 600. Only --lt-* tokens. */
+
+.lt-outline {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--lt-bg-sidebar);
+  --lt-stack-bg: var(--lt-bg-sidebar);
+}
+
+.lt-outline-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  height: var(--lt-subbar-h);
+  padding: 0 var(--lt-space-2) 0 var(--lt-space-3);
+}
+.lt-outline-heading {
+  flex: 1;
+  margin: 0;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-outline-partial {
+  display: inline-flex;
+  color: var(--lt-warning);
+}
+
+.lt-outline-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: var(--lt-space-2);
+}
+/* A file without an outline (not .tex): the area is dimmed and inert (DESIGN §2.4). */
+.lt-outline-body[data-unavailable] {
+  opacity: .5;
+  pointer-events: none;
+}
+
+.lt-outline-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lt-outline-list[role="group"] {
+  background-image: linear-gradient(var(--lt-border-subtle), var(--lt-border-subtle));
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
+}
+
+.lt-outline-row {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  height: 28px;
+  padding-inline-end: var(--lt-space-2);
+}
+.lt-outline-row:hover { background: var(--lt-bg-hover); }
+.lt-outline-row[data-current] { background: var(--lt-bg-selected); }
+.lt-outline-row[data-current] .lt-outline-label { font-weight: var(--lt-weight-semibold); }
+
+.lt-outline-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lt-radius-xs);
+  background: transparent;
+  color: var(--lt-text-3);
+}
+button.lt-outline-toggle { cursor: pointer; }
+button.lt-outline-toggle:hover { color: var(--lt-text-1); }
+
+.lt-outline-label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1-5);
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lt-text-1);
+  font: inherit;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  text-align: start;
+  cursor: pointer;
+}
+.lt-outline-label:focus-visible { outline-offset: -2px; }
+.lt-outline-label:disabled { color: var(--lt-text-3); cursor: default; }
+.lt-outline-number {
+  flex: none;
+  color: var(--lt-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.lt-outline-file {
+  flex: none;
+  color: var(--lt-text-3);
+}
+.lt-outline-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Badges keep their place: the title is ellipsised first, with at least 8 between (DESIGN §4.5). */
+.lt-outline-row > .lt-presence {
+  flex: none;
+  margin-inline-start: var(--lt-space-1);
+}
+
+.lt-outline-empty {
+  margin: 0;
+  padding: var(--lt-space-2) var(--lt-space-3);
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+}

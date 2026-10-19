@@ -1,0 +1,68 @@
+/* ToolbarButton (DESIGN §4.11): xs 24 (icon 16, radius 4), sm 28 (18, 6), md 32 (20, 6; round = pill). */
+.lt-iconbtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lt-space-1-5);
+  box-sizing: border-box;
+  flex: none;
+  min-width: var(--lt-control-sm);
+  height: var(--lt-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lt-radius-sm);
+  background: transparent;
+  color: var(--lt-text-2);
+  font: inherit;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--lt-dur-instant) var(--lt-ease-standard), color var(--lt-dur-instant) var(--lt-ease-standard);
+}
+.lt-iconbtn[data-size="xs"] { min-width: var(--lt-control-xs); height: var(--lt-control-xs); border-radius: var(--lt-radius-xs); }
+.lt-iconbtn[data-size="md"] { min-width: var(--lt-control-md); height: var(--lt-control-md); }
+.lt-iconbtn[data-round] { border-radius: var(--lt-radius-pill); }
+.lt-iconbtn[data-text] { padding: 0 var(--lt-space-2); }
+
+.lt-iconbtn-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; }
+.lt-iconbtn-icon > svg { width: 18px; height: 18px; }
+.lt-iconbtn[data-size="xs"] .lt-iconbtn-icon,
+.lt-iconbtn[data-size="xs"] .lt-iconbtn-icon > svg { width: 16px; height: 16px; }
+.lt-iconbtn[data-size="md"] .lt-iconbtn-icon,
+.lt-iconbtn[data-size="md"] .lt-iconbtn-icon > svg { width: 20px; height: 20px; }
+.lt-iconbtn-caret { width: 12px; height: 12px; margin-left: calc(-1 * var(--lt-space-1)); }
+.lt-iconbtn:not([data-text]) .lt-iconbtn-caret { margin-left: 0; margin-right: var(--lt-space-1); }
+
+.lt-iconbtn:hover:not(:disabled, [data-loading]) { background: var(--lt-bg-hover); color: var(--lt-text-1); }
+.lt-iconbtn:active:not(:disabled, [data-loading]) { background: var(--lt-bg-pressed); }
+.lt-iconbtn[aria-pressed="true"] { background: var(--lt-bg-selected); color: var(--lt-accent-text-strong); }
+.lt-iconbtn[aria-pressed="true"]:hover:not(:disabled, [data-loading]) { background: var(--lt-bg-selected-hover); color: var(--lt-accent-text-strong); }
+.lt-iconbtn:disabled { opacity: .4; cursor: default; }
+.lt-iconbtn[data-loading] { cursor: progress; }
+
+/* Corner badge: 16 high, top −4 right −4, with a 2px ring in the toolbar's background colour. */
+.lt-iconbtn-badge {
+  position: absolute;
+  top: calc(-1 * var(--lt-space-1));
+  right: calc(-1 * var(--lt-space-1));
+  display: inline-flex;
+  border-radius: var(--lt-radius-pill);
+  box-shadow: 0 0 0 2px var(--lt-stack-bg, var(--lt-bg-surface));
+  pointer-events: none;
+}
+.lt-iconbtn-badge > .lt-badge { height: 16px; min-width: 16px; line-height: 16px; }
+
+/* Touch screens: the hit area grows to 44 × 44 without changing the layout (DESIGN §4.11, §6.4). */
+@media (pointer: coarse) {
+  .lt-iconbtn::before {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}

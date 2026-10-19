@@ -1,0 +1,12 @@
+{
+  "name": "@labtex/shared",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./worker-protocol": "./src/worker-protocol.ts",
+    "./latex": "./src/latex/index.ts"
+  },
+  "dependencies": { "zod": "4.6.7" }
+}

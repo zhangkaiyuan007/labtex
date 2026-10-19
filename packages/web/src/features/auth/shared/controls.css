@@ -1,0 +1,133 @@
+/* Form pieces of the auth feature (controls.tsx). Values: DESIGN §2.9, §4.0, §4.17. */
+
+/* Select: same box as Input (32 high, radius 8, strong border, accent focus with a 3px halo). */
+.lt-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  height: var(--lt-control-md);
+}
+.lt-select select {
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--lt-space-8) 0 10px;
+  border: 1px solid var(--lt-border-strong);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+  font: inherit;
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+  appearance: none;
+  cursor: pointer;
+  transition: border-color var(--lt-dur-instant) var(--lt-ease-standard), box-shadow var(--lt-dur-instant) var(--lt-ease-standard);
+}
+.lt-select select:focus-visible {
+  outline: none;
+  border-color: var(--lt-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lt-accent) 24%, transparent);
+}
+.lt-select[data-invalid] select { border-color: var(--lt-danger); }
+.lt-select[data-disabled] select { background: var(--lt-bg-muted); color: var(--lt-text-disabled); cursor: default; }
+.lt-select-chevron {
+  position: absolute;
+  right: 10px;
+  width: 16px;
+  height: 16px;
+  color: var(--lt-text-2);
+  pointer-events: none;
+}
+
+/* Settings row (DESIGN §2.9): grid 1fr 240px, padding 12 0, 1px divider between rows. */
+.lt-setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  align-items: start;
+  gap: var(--lt-space-4);
+  padding: var(--lt-space-3) 0;
+  border-bottom: 1px solid var(--lt-border-subtle);
+}
+.lt-setting-row:last-child { border-bottom: 0; }
+.lt-setting-text { min-width: 0; padding-top: 6px; }
+.lt-setting-label {
+  display: block;
+  color: var(--lt-text-1);
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+  font-weight: var(--lt-weight-medium);
+}
+.lt-setting-help {
+  display: -webkit-box;
+  margin: var(--lt-space-0-5) 0 0;
+  overflow: hidden;
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.lt-setting-control {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--lt-space-1);
+  min-width: 0;
+}
+@media (max-width: 599px) {
+  .lt-setting-row { grid-template-columns: minmax(0, 1fr); gap: var(--lt-space-2); }
+  .lt-setting-control { align-items: stretch; }
+}
+
+/* Field error (DESIGN §2.1): 12/16, --lt-danger. */
+.lt-field-error {
+  margin: var(--lt-space-1) 0 0;
+  color: var(--lt-danger);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}
+
+/* Signal bars (DESIGN §4.17): 16 × 16, bars 3 wide, 4 / 7 / 10 high, 2 apart, 3 from the bottom. */
+.lt-signal {
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--lt-space-0-5);
+  width: 16px;
+  height: 16px;
+  padding-bottom: 3px;
+  vertical-align: middle;
+}
+.lt-signal-bar { width: 3px; border-radius: 1px; background: var(--lt-bg-muted-strong); }
+.lt-signal-bar[data-bar="1"] { height: 4px; }
+.lt-signal-bar[data-bar="2"] { height: 7px; }
+.lt-signal-bar[data-bar="3"] { height: 10px; }
+.lt-signal[data-quality="good"] .lt-signal-bar[data-lit] { background: var(--lt-success); }
+.lt-signal[data-quality="fair"] .lt-signal-bar[data-lit] { background: var(--lt-warning); }
+.lt-signal[data-quality="poor"] .lt-signal-bar[data-lit] { background: var(--lt-danger); }
+
+/* MenuSelect trigger: looks like Select (32 high, radius 8, strong border). */
+.lt-menuselect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lt-space-2);
+  min-width: 96px;
+  height: var(--lt-control-md);
+  padding: 0 10px;
+  border: 1px solid var(--lt-border-strong);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+  font: inherit;
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+  cursor: pointer;
+  transition: border-color var(--lt-dur-instant) var(--lt-ease-standard);
+}
+.lt-menuselect:hover:not(:disabled) { background: color-mix(in srgb, var(--lt-bg-surface), var(--lt-text-1) 3%); }
+.lt-menuselect[aria-expanded="true"] { border-color: var(--lt-accent); }
+.lt-menuselect:disabled { background: var(--lt-bg-muted); color: var(--lt-text-disabled); cursor: default; }
+.lt-menuselect-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-menuselect-chevron { width: 16px; height: 16px; flex: none; color: var(--lt-text-2); }

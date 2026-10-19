@@ -1,0 +1,102 @@
+/* /settings and /admin frame (DESIGN §2.9): header 48, content at most 720, sections with 18/24 600 titles. */
+.lt-pageshell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--lt-bg-surface);
+}
+.lt-pageshell-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--lt-z-sticky);
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--lt-space-2);
+  height: var(--lt-header-h);
+  padding: 0 var(--lt-space-3);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  background: var(--lt-bg-surface);
+}
+.lt-pageshell-sep { width: 1px; height: 20px; background: var(--lt-border); }
+.lt-pageshell-title {
+  margin: 0;
+  font-size: var(--lt-fs-md);
+  line-height: var(--lt-lh-md);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-pageshell-content {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(720px + 2 * var(--lt-space-6));
+  margin: 0 auto;
+  padding: var(--lt-space-6) var(--lt-space-6) var(--lt-space-16);
+}
+@media (max-width: 599px) {
+  .lt-pageshell-content { padding: var(--lt-space-4) var(--lt-space-4) var(--lt-space-16); }
+}
+
+.lt-pageshell-section + .lt-pageshell-section { margin-top: var(--lt-space-8); }
+.lt-pageshell-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--lt-space-3); }
+.lt-pageshell-section-title {
+  margin: 0;
+  font-size: var(--lt-fs-lg);
+  line-height: var(--lt-lh-lg);
+  font-weight: var(--lt-weight-semibold);
+  letter-spacing: -0.01em;
+}
+.lt-pageshell-section-text {
+  margin: var(--lt-space-1) 0 var(--lt-space-2);
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+}
+.lt-pageshell-note {
+  margin: 0;
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}
+
+/* Tables of the settings and admin pages: header 36 (12/16 600 --lt-text-2), numbers right-aligned. */
+.lt-table { width: 100%; border-collapse: collapse; font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm); }
+.lt-table th {
+  height: 36px;
+  padding: 0 var(--lt-space-2);
+  border-bottom: 1px solid var(--lt-border);
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  font-weight: var(--lt-weight-semibold);
+  text-align: left;
+  white-space: nowrap;
+}
+.lt-table td {
+  height: 40px;
+  padding: 0 var(--lt-space-2);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  vertical-align: middle;
+}
+.lt-table tr:last-child td { border-bottom: 0; }
+.lt-table [data-num] { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The containing block of the visually hidden header texts (position: absolute), so that they stay inside the
+   scroller instead of widening the page at phone width. */
+.lt-table-scroll { position: relative; overflow-x: auto; }
+.lt-table-person { display: inline-flex; align-items: center; gap: var(--lt-space-2); min-width: 0; }
+.lt-table-muted { color: var(--lt-text-3); }
+.lt-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--lt-space-1-5);
+  border-radius: var(--lt-radius-xs);
+  background: var(--lt-bg-muted);
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  font-weight: var(--lt-weight-medium);
+  white-space: nowrap;
+}
+.lt-chip[data-tone="danger"] { background: var(--lt-danger-subtle); color: var(--lt-danger); }
+.lt-chip[data-tone="success"] { background: var(--lt-success-subtle); color: var(--lt-success); }

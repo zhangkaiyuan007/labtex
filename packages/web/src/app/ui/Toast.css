@@ -1,0 +1,92 @@
+/* Toast (DESIGN §4.16). */
+.lt-toaster {
+  position: fixed;
+  left: var(--lt-space-4);
+  bottom: var(--lt-space-4);
+  /* Above an open dialog's scrim (a toast can come from inside a dialog), still below tooltips:
+     --lt-z-modal 3000 < --lt-z-toast 3500 < --lt-z-tooltip 4000 (DESIGN §3.9, §4.16). */
+  z-index: var(--lt-z-toast);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lt-space-2);
+  pointer-events: none;
+}
+.lt-toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  box-sizing: border-box;
+  min-width: 280px;
+  max-width: 400px;
+  min-height: 44px;
+  padding: 10px var(--lt-space-3) 10px 14px;
+  overflow: hidden;
+  border-radius: var(--lt-radius-lg);
+  background: var(--lt-bg-inverse);
+  color: var(--lt-text-inverse);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  pointer-events: auto;
+  animation: lt-toast-in var(--lt-dur-base) var(--lt-ease-standard);
+}
+.lt-toast[data-state="closing"] {
+  opacity: 0;
+  transition: opacity var(--lt-dur-fast) var(--lt-ease-in);
+}
+/* Errors: a 3px danger bar on the left; status colours are not used for text on the inverse surface. */
+.lt-toast[data-kind="error"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--lt-danger-fill);
+}
+.lt-toast-icon { display: inline-flex; flex: none; }
+.lt-toast-icon > svg { width: 18px; height: 18px; }
+.lt-toast-message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lt-toast-action {
+  flex: none;
+  padding: 0 var(--lt-space-1);
+  border: 0;
+  border-radius: var(--lt-radius-xs);
+  background: none;
+  color: var(--lt-accent-text-inverse);
+  font: inherit;
+  font-weight: var(--lt-weight-semibold);
+  cursor: pointer;
+}
+.lt-toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lt-radius-sm);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.lt-toast-close:hover { background: color-mix(in srgb, var(--lt-text-inverse) 12%, transparent); }
+.lt-toast-close > svg { width: 16px; height: 16px; }
+
+@keyframes lt-toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Phones (< 600, and landscape phones ≤ 950 × 450, DESIGN §2.10): bottom centre, 8px above the
+   composer when the page has one. */
+@media (max-width: 599px), (max-width: 950px) and (max-height: 450px) {
+  .lt-toaster {
+    left: 50%;
+    bottom: calc(var(--lt-toast-bottom, 0px) + var(--lt-space-2) + env(safe-area-inset-bottom));
+    align-items: center;
+    width: calc(100vw - var(--lt-space-4));
+    transform: translateX(-50%);
+  }
+  .lt-toast { min-width: 0; width: 100%; max-width: 400px; }
+}

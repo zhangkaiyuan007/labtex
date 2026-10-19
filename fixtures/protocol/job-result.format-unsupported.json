@@ -1,0 +1,37 @@
+{
+  "protocol": 1,
+  "jobId": "mgqakow0-u1u1",
+  "status": "finished",
+  "reason": null,
+  "exitCode": 0,
+  "hasPdf": true,
+  "artifacts": [
+    "output.pdf",
+    "output.log",
+    "output.synctex.gz",
+    "output.aux"
+  ],
+  "coldStart": false,
+  "memoize": null,
+  "format": {
+    "state": "unsupported",
+    "key": null,
+    "hint": "lualatex"
+  },
+  "scan": {
+    "errors": 0,
+    "warnings": 2,
+    "passes": 1
+  },
+  "timings": {
+    "syncMs": 4,
+    "engineMs": 812,
+    "collectMs": 9,
+    "totalMs": 830,
+    "filesWritten": 1,
+    "cpuMs": 790,
+    "memPeakMb": 212
+  },
+  "stdoutTail": "This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2026)\nOutput written on output.pdf (3 pages, 48211 bytes).\n",
+  "error": null
+}

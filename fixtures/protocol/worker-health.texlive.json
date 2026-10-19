@@ -1,0 +1,27 @@
+{
+  "protocol": 1,
+  "workerId": "box1",
+  "version": "0.1.0",
+  "startedAt": 1760426400000,
+  "engine": "texlive",
+  "engineImpl": "texlive-2026",
+  "rcHash": "2029546598f63556",
+  "compilers": [
+    "pdflatex",
+    "xelatex",
+    "lualatex"
+  ],
+  "formatDump": [
+    "pdflatex",
+    "xelatex"
+  ],
+  "slots": 8,
+  "busy": 3,
+  "formatBusy": 1,
+  "sandbox": "bwrap",
+  "limiter": "cgroup",
+  "warmProjects": 12,
+  "workRootFreeMb": 6144,
+  "maxWarmProjects": 64,
+  "maxProjectWorkMb": 1024
+}

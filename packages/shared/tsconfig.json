@@ -1,0 +1,17 @@
+{
+  // @labtex/shared runs in Node (server, tests) and in the browser (web). It may only use what both
+  // have, so the lib stays plain ES; Node types are present for the contract tests that read fixtures.
+  // Composite because server and web reference it; it emits declarations only, outside the repo tree.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "declaration": true,
+    "rootDir": "src",
+    "outDir": "../../node_modules/.cache/tsbuild/shared",
+    "tsBuildInfoFile": "../../node_modules/.cache/tsbuild/shared.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"]
+}

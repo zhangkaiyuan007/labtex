@@ -1,0 +1,10 @@
+{
+  // Tool configs evaluated by Node (vitest, Vite, Playwright). They sit outside the package projects so the
+  // browser project never sees Node globals; this project only type-checks them.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.cache/tsbuild/tools.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": ["vitest.config.ts", "playwright.config.ts", "packages/web/vite.config.ts"]
+}

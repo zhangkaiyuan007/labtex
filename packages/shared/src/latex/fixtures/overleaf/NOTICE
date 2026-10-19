@@ -1,0 +1,9 @@
+These log files are test fixtures copied unchanged from Overleaf:
+
+  services/web/test/frontend/helpers/fixtures/logs/*
+  https://github.com/overleaf/overleaf, commit e039ad2
+  Copyright (c) Overleaf contributors.
+  Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0); see docs/ARCHITECTURE.md appendix A.
+
+They are read by ../../log-parser.test.ts (the ported Overleaf parser tests) and ../../parse-log.test.ts.
+A log file cannot carry a header without changing what the parser sees, so the provenance is recorded here.

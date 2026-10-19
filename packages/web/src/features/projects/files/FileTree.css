@@ -1,0 +1,179 @@
+/* File tree (DESIGN §2.4 rail 面板, §4.5): header 36, rows 28, 13/20, indent 16 with 1px guides. */
+
+.lt-ftree {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.lt-ftree-head {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  height: var(--lt-subbar-h);
+  padding: 0 var(--lt-space-2) 0 var(--lt-space-3);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  flex: none;
+}
+
+.lt-ftree-title {
+  margin: 0;
+  flex: 1;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+  color: var(--lt-text-1);
+}
+
+.lt-ftree-actions {
+  display: flex;
+  gap: var(--lt-space-0-5);
+}
+
+.lt-ftree-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--lt-space-1) 0;
+}
+
+.lt-ftree-body[data-drop] {
+  box-shadow: inset 0 0 0 2px var(--lt-accent);
+}
+
+.lt-ftree-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  height: var(--lt-control-sm);
+  padding-inline-end: var(--lt-space-2);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  color: var(--lt-text-1);
+  cursor: pointer;
+  user-select: none;
+  outline-offset: -2px;
+}
+
+.lt-ftree-row:hover {
+  background: var(--lt-bg-hover);
+}
+
+.lt-ftree-row[data-selected] {
+  background: var(--lt-bg-selected);
+  font-weight: var(--lt-weight-semibold);
+}
+
+.lt-ftree-row[data-selected]:hover {
+  background: var(--lt-bg-selected-hover);
+}
+
+.lt-ftree-row[data-drop] {
+  box-shadow: inset 0 0 0 2px var(--lt-accent);
+}
+
+.lt-ftree-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--lt-border-subtle);
+}
+
+.lt-ftree-chevron {
+  flex: none;
+  display: inline-flex;
+  width: 14px;
+  color: var(--lt-text-3);
+}
+
+.lt-ftree-icon {
+  flex: none;
+  display: inline-flex;
+  color: var(--lt-text-2);
+}
+
+.lt-ftree-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "②": errors of the latest build in this file (DESIGN §2.4), the error Badge at 16 high. */
+.lt-ftree-errors.lt-badge {
+  flex: none;
+  height: var(--lt-space-4);
+  min-width: var(--lt-space-4);
+  padding: 0 var(--lt-space-1);
+  line-height: var(--lt-lh-2xs);
+}
+
+.lt-ftree-presence {
+  flex: none;
+  margin-inline-start: var(--lt-space-2);
+}
+
+.lt-ftree-more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--lt-control-xs);
+  height: var(--lt-control-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lt-radius-xs);
+  background: none;
+  color: var(--lt-text-2);
+  cursor: pointer;
+  visibility: hidden;
+}
+
+.lt-ftree-row:hover .lt-ftree-more,
+.lt-ftree-row:focus-visible .lt-ftree-more,
+.lt-ftree-row[data-selected] .lt-ftree-more {
+  visibility: visible;
+}
+
+.lt-ftree-more:hover {
+  background: var(--lt-bg-pressed);
+}
+
+.lt-ftree-row[data-editing] {
+  cursor: default;
+}
+
+.lt-ftree-row[data-editing]:hover {
+  background: none;
+}
+
+.lt-ftree-input {
+  flex: 1;
+  min-width: 0;
+  height: var(--lt-control-xs);
+  padding: 0 var(--lt-space-1-5);
+  border: 1px solid var(--lt-accent);
+  border-radius: var(--lt-radius-xs);
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+  font: inherit;
+  outline: none;
+}
+
+.lt-ftree-empty {
+  margin: var(--lt-space-3);
+  font-size: var(--lt-fs-sm);
+  color: var(--lt-text-3);
+}
+
+.lt-ftree-confirm {
+  margin: 0;
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+  color: var(--lt-text-1);
+}

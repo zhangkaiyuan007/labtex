@@ -1,0 +1,7 @@
+{
+  "protocol": 1,
+  "key": "696334cd3c63dab7719eb26821fd75ef9a9750544b63115055fb63315137d5bf",
+  "status": "failed",
+  "durationMs": 830,
+  "logTail": "! LaTeX Error: File `nonexistent.sty' not found.\n"
+}

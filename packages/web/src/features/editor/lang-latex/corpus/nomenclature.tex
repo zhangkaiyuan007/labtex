@@ -1,0 +1,27 @@
+% Ported from Overleaf services/clsi/test/acceptance/fixtures/examples/nomenclature/main.tex
+% (https://github.com/overleaf/overleaf, commit e039ad2), AGPL-3.0. Test corpus for the lezer-latex grammar.
+\documentclass{article}
+
+\usepackage{nomencl}
+\makenomenclature
+
+\begin{document}
+
+\section*{Main equations}
+
+\begin{equation}
+a=\frac{N}{A}
+\end{equation}%
+
+\nomenclature{$a$}{The number of angels per unit area}%
+\nomenclature{$N$}{The number of angels per needle point}%
+\nomenclature{$A$}{The area of the needle point}%
+
+The equation $\sigma = m a$%
+\nomenclature{$\sigma$}{The total mass of angels per unit area}%
+\nomenclature{$m$}{The mass of one angel}
+follows easily.
+
+\printnomenclature
+
+\end{document}

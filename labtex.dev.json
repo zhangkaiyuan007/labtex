@@ -1,0 +1,17 @@
+{
+  "listen": { "host": "127.0.0.1", "port": 3001 },
+  "publicUrl": "http://localhost:5173",
+  "devOrigins": ["http://localhost:5173", "http://127.0.0.1:5173"],
+  "dataDir": "./.data",
+  "webDist": "./packages/web/dist",
+  "cookieSecure": false,
+  "worker": {
+    "runner": "fake",
+    "url": "http://127.0.0.1:3101",
+    "secretFile": "./.data/worker.secret"
+  },
+  "http": {
+    "trustedProxies": ["127.0.0.1", "::1"],
+    "maxBodyBytes": 104857600
+  }
+}

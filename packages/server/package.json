@@ -1,0 +1,19 @@
+{
+  "name": "@labtex/server",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@labtex/shared": "*",
+    "@hocuspocus/server": "4.7.1",
+    "yjs": "13.6.33",
+    "y-protocols": "1.0.7",
+    "crossws": "0.4.15",
+    "hono": "4.13.13",
+    "@hono/node-server": "2.1.5",
+    "zod": "4.6.7",
+    "fflate": "0.8.3"
+  },
+  "devDependencies": {
+    "@hocuspocus/provider": "4.7.1"
+  }
+}

@@ -1,0 +1,19 @@
+/* Skeleton: --lt-bg-muted blocks (DESIGN §4.7). Lines take ¾ of the line height, centred in it. */
+.lt-skeleton {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.lt-skeleton-line {
+  display: block;
+  width: 100%;
+  border-radius: var(--lt-radius-xs);
+  background: var(--lt-bg-muted);
+}
+.lt-skeleton-line[data-last] { width: 60%; }
+.lt-skeleton-block {
+  display: inline-block;
+  border-radius: var(--lt-radius-xs);
+  background: var(--lt-bg-muted);
+}
+.lt-skeleton-block[data-circle] { border-radius: var(--lt-radius-pill); }

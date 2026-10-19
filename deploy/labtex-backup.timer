@@ -1,0 +1,12 @@
+# Runs labtex-backup.service every day at 03:30 Beijing time, whatever the machine's own time zone
+# (Hong Kong cloud hosts often run in UTC). Persistent: a run missed while the machine was off happens at boot.
+
+[Unit]
+Description=Daily labtex backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Shanghai
+Persistent=true
+
+[Install]
+WantedBy=timers.target

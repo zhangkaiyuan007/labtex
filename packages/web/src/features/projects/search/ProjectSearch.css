@@ -1,0 +1,126 @@
+/* Project search (DESIGN §2.4 工作区 rail · 搜索): rows 28, line number mono 12, preview 13/18, hit on --lt-bg-selected. */
+
+.lt-psearch {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.lt-psearch-head {
+  display: flex;
+  align-items: center;
+  height: var(--lt-subbar-h);
+  padding: 0 var(--lt-space-3);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  flex: none;
+}
+
+.lt-psearch-title {
+  margin: 0;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+}
+
+.lt-psearch-form {
+  padding: var(--lt-space-2) var(--lt-space-2) var(--lt-space-1);
+  flex: none;
+}
+
+.lt-psearch-note {
+  margin: var(--lt-space-1) 0 0;
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+}
+
+.lt-psearch-results {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: var(--lt-space-2);
+}
+
+.lt-psearch-empty,
+.lt-psearch-truncated {
+  margin: var(--lt-space-2) var(--lt-space-3);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  color: var(--lt-text-2);
+}
+
+.lt-psearch-truncated {
+  color: var(--lt-warning);
+}
+
+.lt-psearch-file {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  height: var(--lt-control-sm);
+  padding: 0 var(--lt-space-3);
+  font-size: var(--lt-fs-sm);
+  font-weight: var(--lt-weight-semibold);
+  color: var(--lt-text-1);
+}
+
+.lt-psearch-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lt-psearch-count {
+  flex: none;
+  font-size: var(--lt-fs-xs);
+  color: var(--lt-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.lt-psearch-hit {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  width: 100%;
+  height: var(--lt-control-sm);
+  padding: 0 var(--lt-space-3) 0 var(--lt-space-5);
+  border: 0;
+  background: none;
+  color: var(--lt-text-1);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.lt-psearch-hit:hover {
+  background: var(--lt-bg-hover);
+}
+
+.lt-psearch-line {
+  flex: none;
+  min-width: 3ch;
+  font-family: var(--lt-font-mono);
+  font-size: var(--lt-fs-xs);
+  color: var(--lt-text-3);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.lt-psearch-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+}
+
+.lt-psearch-text mark {
+  background: var(--lt-bg-selected);
+  color: inherit;
+  border-radius: var(--lt-radius-xs);
+}

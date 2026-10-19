@@ -1,0 +1,65 @@
+/* ⌘K quick switcher (DESIGN §4.15): the md dialog without a header, 15vh from the top; a 48-high field
+   (16/24), groups of 40-high rows (24 icon, 14/20 main, 12/16 --lt-text-3 secondary), a 32-high hint line. */
+
+.lt-dialog.lt-qs { align-self: flex-start; margin-top: max(0px, calc(15vh - var(--lt-space-8))); overflow: hidden; }
+.lt-qs .lt-dialog-body { display: flex; flex-direction: column; min-height: 0; padding: 0; }
+
+.lt-qs-field {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2-5);
+  height: 48px;
+  padding: 0 var(--lt-space-4);
+  border-bottom: 1px solid var(--lt-border-subtle);
+}
+.lt-qs-field svg { flex: none; width: 18px; height: 18px; color: var(--lt-text-3); }
+.lt-qs-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--lt-text-1);
+  font: inherit;
+  font-size: var(--lt-fs-md);
+  line-height: var(--lt-lh-md);
+}
+.lt-qs-input::placeholder { color: var(--lt-text-3); }
+.lt-qs-input:focus { outline: none; }
+
+.lt-qs-results { flex: 1; min-height: 0; max-height: min(480px, 60vh); overflow-y: auto; padding: var(--lt-space-1) var(--lt-space-2); }
+.lt-qs-group + .lt-qs-group { margin-top: var(--lt-space-1); }
+.lt-qs-group-title {
+  height: 28px;
+  padding: 0 var(--lt-space-2);
+  font-size: var(--lt-fs-xs);
+  line-height: 28px;
+  font-weight: var(--lt-weight-semibold);
+  color: var(--lt-text-3);
+}
+.lt-qs-item {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2-5);
+  height: 40px;
+  padding: 0 var(--lt-space-2);
+  border-radius: var(--lt-radius-md);
+  cursor: pointer;
+}
+.lt-qs-item[data-active] { background: var(--lt-bg-selected); }
+.lt-qs-item[aria-disabled] { cursor: default; opacity: .7; }
+.lt-qs-icon { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; color: var(--lt-text-2); }
+.lt-qs-icon > svg { width: 18px; height: 18px; }
+.lt-qs-main { flex: none; max-width: 60%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--lt-fs-base); line-height: var(--lt-lh-base); }
+.lt-qs-sub { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--lt-fs-xs); line-height: var(--lt-lh-xs); color: var(--lt-text-3); }
+.lt-qs-empty { padding: var(--lt-space-6) 0; text-align: center; color: var(--lt-text-3); font-size: var(--lt-fs-sm); }
+.lt-qs-hint {
+  flex: none;
+  height: 32px;
+  padding: 0 var(--lt-space-4);
+  border-top: 1px solid var(--lt-border-subtle);
+  font-size: var(--lt-fs-xs);
+  line-height: 32px;
+  color: var(--lt-text-3);
+}

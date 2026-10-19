@@ -1,0 +1,27 @@
+{
+  "protocol": 1,
+  "workerId": "test",
+  "version": "0.1.0",
+  "startedAt": 1760426400000,
+  "engine": "fake",
+  "engineImpl": "fake-1",
+  "rcHash": "-",
+  "compilers": [
+    "pdflatex",
+    "xelatex",
+    "lualatex"
+  ],
+  "formatDump": [
+    "pdflatex",
+    "xelatex"
+  ],
+  "slots": 2,
+  "busy": 0,
+  "formatBusy": 0,
+  "sandbox": "none",
+  "limiter": "rlimit",
+  "warmProjects": 0,
+  "workRootFreeMb": 0,
+  "maxWarmProjects": 64,
+  "maxProjectWorkMb": 1024
+}

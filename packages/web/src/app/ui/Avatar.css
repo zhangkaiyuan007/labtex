@@ -1,0 +1,112 @@
+/* Avatar (DESIGN §4.4): sizes 16/20/24/32/40/64 with initials 9/10/11/13/16/26, weight 600, line 1. */
+.lt-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--lt-radius-pill);
+  background: var(--u);
+  color: var(--lt-user-on);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: var(--lt-weight-semibold);
+  user-select: none;
+}
+.lt-avatar[data-size="16"] { width: 16px; height: 16px; font-size: 9px; }
+.lt-avatar[data-size="20"] { width: 20px; height: 20px; font-size: 10px; }
+.lt-avatar[data-size="32"] { width: 32px; height: 32px; font-size: 13px; }
+.lt-avatar[data-size="40"] { width: 40px; height: 40px; font-size: 16px; }
+.lt-avatar[data-size="64"] { width: 64px; height: 64px; font-size: 26px; }
+.lt-avatar-initials { white-space: nowrap; }
+
+/* Editing ring: 2px of the container background, then 2px of the person's colour. */
+.lt-avatar[data-editing] {
+  box-shadow: 0 0 0 2px var(--lt-stack-bg, var(--lt-bg-surface)), 0 0 0 4px var(--u);
+}
+.lt-avatar[data-idle] { opacity: .5; }
+
+/* Online dot: 8px on 24, 10px on 32 / 40; bottom-right at −1, ringed in the container background. */
+.lt-avatar-online {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-online);
+  box-shadow: 0 0 0 2px var(--lt-stack-bg, var(--lt-bg-surface));
+  animation: lt-avatar-dot-in var(--lt-dur-base) var(--lt-ease-out);
+}
+.lt-avatar[data-size="32"] .lt-avatar-online,
+.lt-avatar[data-size="40"] .lt-avatar-online { width: 10px; height: 10px; }
+
+@keyframes lt-avatar-dot-in {
+  from { transform: scale(0); }
+}
+
+/* AvatarStack: overlap of a quarter of the size, 2px ring in the container background (--lt-stack-bg). */
+.lt-stack {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  isolation: isolate;
+}
+.lt-stack-item {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lt-radius-pill);
+  background: none;
+  color: inherit;
+  font: inherit;
+  box-shadow: 0 0 0 2px var(--lt-stack-bg, var(--lt-bg-surface));
+}
+button.lt-stack-item { cursor: pointer; }
+/* Clickable avatars below 24px still get a 24 × 24 hit area (44 × 44 on touch screens). */
+button.lt-stack-item::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, 24px);
+  height: max(100%, 24px);
+  transform: translate(-50%, -50%);
+}
+@media (pointer: coarse) {
+  button.lt-stack-item::before { width: max(100%, 44px); height: max(100%, 44px); }
+}
+.lt-stack-item + .lt-stack-item { margin-left: -6px; }
+.lt-stack[data-size="16"] > .lt-stack-item + .lt-stack-item { margin-left: -4px; }
+.lt-stack[data-size="20"] > .lt-stack-item + .lt-stack-item { margin-left: -5px; }
+.lt-stack[data-size="32"] > .lt-stack-item + .lt-stack-item { margin-left: -8px; }
+/* Hovering an avatar lifts it above its neighbours. */
+.lt-stack-item:hover,
+.lt-stack-item:focus-visible { z-index: 100 !important; }
+
+/* "+N": same size, muted-strong background, 11/1 600 (9px on 16px stacks). */
+.lt-stack-more {
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  background: var(--lt-bg-muted-strong);
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-2xs);
+  line-height: 1;
+  font-weight: var(--lt-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.lt-stack-more[data-size="16"] { width: 16px; height: 16px; font-size: 9px; }
+/* The count is never covered by its neighbour (on a 16px stack the 4px overlap turned "+2" into "·2"):
+   it sits above the avatars, and on 16px stacks it does not overlap at all. */
+.lt-stack > .lt-stack-more { z-index: 50; }
+.lt-stack[data-size="16"] > .lt-stack-item + .lt-stack-more,
+.lt-stack[data-size="16"] > .lt-stack-more + .lt-stack-item { margin-left: 1px; }
+.lt-stack-more[data-size="20"] { width: 20px; height: 20px; }
+.lt-stack-more[data-size="32"] { width: 32px; height: 32px; }

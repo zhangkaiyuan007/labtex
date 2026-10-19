@@ -1,0 +1,121 @@
+/* Dialog (DESIGN §4.15). */
+.lt-dialog-root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--lt-z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--lt-space-8) var(--lt-space-4);
+}
+.lt-dialog-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--lt-bg-scrim);
+  animation: lt-dialog-fade var(--lt-dur-base) var(--lt-ease-standard);
+}
+.lt-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 64px);
+  border: 1px solid var(--lt-float-border);
+  border-radius: var(--lt-radius-xl);
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+  box-shadow: var(--lt-shadow-3);
+  animation: lt-dialog-in var(--lt-dur-base) var(--lt-ease-standard);
+}
+.lt-dialog:focus { outline: none; }
+.lt-dialog[data-size="sm"] { width: min(400px, 100%); }
+.lt-dialog[data-size="lg"] { width: min(720px, 100%); }
+
+/* Exit: 150 ms ease-in. */
+.lt-dialog-root[data-state="closing"] { pointer-events: none; }
+.lt-dialog-root[data-state="closing"] .lt-dialog-scrim,
+.lt-dialog[data-state="closing"] {
+  opacity: 0;
+  transition: opacity var(--lt-dur-fast) var(--lt-ease-in);
+}
+
+.lt-dialog-handle { display: none; }
+
+.lt-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lt-space-3);
+  flex: none;
+  height: 56px;
+  padding: 0 var(--lt-space-6);
+}
+.lt-dialog-title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lt-fs-lg);
+  line-height: var(--lt-lh-lg);
+  font-weight: var(--lt-weight-semibold);
+  letter-spacing: -0.01em;
+}
+.lt-dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 var(--lt-space-6) var(--lt-space-6);
+}
+.lt-dialog-body[data-headless] { padding-top: var(--lt-space-6); }
+.lt-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--lt-space-2);
+  flex: none;
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: var(--lt-space-4) var(--lt-space-6);
+  border-top: 1px solid transparent;
+}
+.lt-dialog-footer[data-divider] { border-top-color: var(--lt-border-subtle); }
+
+.lt-dialog-section + .lt-dialog-section { margin-top: var(--lt-space-6); }
+.lt-dialog-section-title {
+  margin: 0 0 var(--lt-space-2);
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+}
+
+@keyframes lt-dialog-in { from { opacity: 0; transform: scale(.96); } }
+@keyframes lt-dialog-fade { from { opacity: 0; } }
+
+/* Phones (< 600, and landscape phones ≤ 950 × 450): bottom sheet, full width, top corners 16, at most
+   90vh, a 36 × 4 drag handle on top (DESIGN §2.10). */
+@media (max-width: 599px), (max-width: 950px) and (max-height: 450px) {
+  .lt-dialog-root { align-items: flex-end; padding: 0; }
+  .lt-dialog,
+  .lt-dialog[data-size="sm"],
+  .lt-dialog[data-size="lg"] {
+    width: 100%;
+    max-height: 90vh;
+    border-radius: var(--lt-radius-xl) var(--lt-radius-xl) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation-name: lt-sheet-in;
+    animation-duration: var(--lt-dur-layer);
+    animation-timing-function: var(--lt-ease-layer);
+  }
+  .lt-dialog-handle {
+    display: block;
+    flex: none;
+    width: 36px;
+    height: 4px;
+    margin: var(--lt-space-2) auto 0;
+    border-radius: var(--lt-radius-pill);
+    background: var(--lt-border-strong);
+  }
+}
+@keyframes lt-sheet-in { from { transform: translateY(100%); } }

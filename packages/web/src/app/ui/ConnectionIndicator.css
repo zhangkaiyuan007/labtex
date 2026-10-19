@@ -1,0 +1,26 @@
+/* ConnectionIndicator: three signal bars, bottom-aligned in a 16px box. */
+.lt-netq {
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--lt-space-0-5);
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  padding-bottom: 3px;
+  border-radius: var(--lt-radius-xs);
+  vertical-align: middle;
+}
+.lt-netq-bar {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--lt-bg-muted-strong);
+  transition: background-color var(--lt-dur-fast) var(--lt-ease-standard);
+}
+.lt-netq-bar[data-bar="1"] { height: 4px; }
+.lt-netq-bar[data-bar="2"] { height: 7px; }
+.lt-netq-bar[data-bar="3"] { height: 10px; }
+.lt-netq[data-quality="good"] .lt-netq-bar[data-lit] { background: var(--lt-success); }
+.lt-netq[data-quality="fair"] .lt-netq-bar[data-lit] { background: var(--lt-warning); }
+.lt-netq[data-quality="poor"] .lt-netq-bar[data-lit] { background: var(--lt-danger); }

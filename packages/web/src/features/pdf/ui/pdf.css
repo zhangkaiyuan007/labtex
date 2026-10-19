@@ -1,0 +1,728 @@
+/* The PDF pane and its compile UI (DESIGN §2.4 "PDF 窗格", §2.6, §4.12 CompileButton, §4.13 LogEntry,
+   §4.14 PdfToolbar). Only --lt-* tokens, except the literal colours DESIGN itself prescribes: the
+   compile button's stripes and divider (white at .15 / .32 over the accent). The canvas, page shadow and
+   SyncTeX boxes are in viewer/viewer.css, part of the lazily loaded viewer chunk. */
+
+/* ---------------------------------------------------------------------------------------------------
+   Pane
+   --------------------------------------------------------------------------------------------------- */
+
+.lt-pdf-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--lt-pdf-canvas);
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   Toolbar (§4.14): 36 high, sidebar background, two groups with 4 px gaps
+   --------------------------------------------------------------------------------------------------- */
+
+.lt-pdf-toolbar {
+  /* The corner badges' 2 px ring takes the toolbar's colour (DESIGN §4.11). */
+  --lt-stack-bg: var(--lt-bg-sidebar);
+  container: lt-pdf-toolbar / inline-size;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lt-space-2);
+  box-sizing: border-box;
+  height: var(--lt-subbar-h);
+  padding: 0 var(--lt-space-2);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  background: var(--lt-bg-sidebar);
+}
+
+.lt-pdf-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  min-width: 0;
+}
+.lt-pdf-toolbar-group[data-side="left"] { flex: 1 1 auto; }
+.lt-pdf-toolbar-group[data-side="right"] { flex: none; }
+
+/* Warning-only log badge: yellow (the Badge primitive has no warning variant). */
+.lt-pdf-badge-warning { background: var(--lt-warning-fill); color: var(--lt-text-on-accent); }
+
+/* ---------------------------------------------------------------------------------------------------
+   Compile button (§4.12): a 28-high split pill, radius 14, accent background
+   --------------------------------------------------------------------------------------------------- */
+
+.lt-pdf-compile {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: stretch;
+  height: var(--lt-control-sm);
+  border-radius: var(--lt-radius-pill);
+  background-color: var(--lt-accent);
+  color: var(--lt-text-on-accent);
+}
+
+/* Uncompiled changes and nothing scheduled: 45° stripes that drift sideways, one cycle per 2 s. */
+.lt-pdf-compile[data-striped] {
+  background-image: repeating-linear-gradient(45deg, rgb(255 255 255 / .15) 0 10px, transparent 10px 20px);
+  background-size: 28px 28px;
+  animation: lt-pdf-stripes 2s linear infinite;
+}
+@keyframes lt-pdf-stripes {
+  from { background-position: 0 0; }
+  to { background-position: 28px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .lt-pdf-compile[data-striped] { animation: none; }
+}
+:root[data-motion="reduce"] .lt-pdf-compile[data-striped] { animation: none; }
+
+.lt-pdf-compile-main,
+.lt-pdf-compile-caret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--lt-dur-instant) var(--lt-ease-standard);
+}
+.lt-pdf-compile-main {
+  gap: var(--lt-space-1-5);
+  padding: 0 var(--lt-space-3) 0 var(--lt-space-2-5);
+  border-radius: var(--lt-radius-pill) 0 0 var(--lt-radius-pill);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+  white-space: nowrap;
+}
+.lt-pdf-compile-icon { display: inline-flex; width: 14px; height: 14px; align-items: center; justify-content: center; }
+.lt-pdf-compile-caret {
+  width: 24px;
+  border-left: 1px solid rgb(255 255 255 / .32);
+  border-radius: 0 var(--lt-radius-pill) var(--lt-radius-pill) 0;
+}
+
+.lt-pdf-compile-main:hover:not(:disabled, [aria-busy="true"]),
+.lt-pdf-compile-caret:hover { background-color: var(--lt-accent-hover); }
+.lt-pdf-compile-main:active:not(:disabled, [aria-busy="true"]),
+.lt-pdf-compile-caret:active { background-color: var(--lt-accent-pressed); }
+/* Hovering a striped pill keeps the stripes visible over the darker half. */
+.lt-pdf-compile[data-striped] .lt-pdf-compile-main:hover:not(:disabled, [aria-busy="true"]) {
+  background-color: color-mix(in srgb, var(--lt-accent-hover) 60%, transparent);
+}
+/* Queued and compiling: not faded (white on a faded accent is ~2.4:1); the icon and aria-busy say it. */
+.lt-pdf-compile-main[aria-busy="true"] { cursor: progress; }
+/* Compile service offline: only the main part is disabled, the menu still opens. */
+.lt-pdf-compile-main:disabled { opacity: .4; cursor: default; }
+
+/* Solid button: a ring with a gap in the toolbar's colour instead of the outline (DESIGN §6.2). */
+.lt-pdf-compile-main:focus-visible,
+.lt-pdf-compile-caret:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--lt-bg-sidebar), 0 0 0 4px var(--lt-focus);
+  position: relative;
+  z-index: 1;
+}
+
+/* Menu footer: "pdflatex · main.tex · 论文设置…" (§2.6). */
+.lt-pdf-menu-footer {
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   Status text (§4.12): right of the buttons, 12/16 --lt-text-3, at most 220 wide, ellipsed
+   --------------------------------------------------------------------------------------------------- */
+
+.lt-pdf-status {
+  min-width: 0;
+  max-width: 220px;
+  margin-left: var(--lt-space-1);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+}
+.lt-pdf-status[data-tone="danger"] { color: var(--lt-danger); }
+
+.lt-pdf-status-hover,
+.lt-pdf-status-link {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: var(--lt-radius-xs);
+}
+.lt-pdf-status-link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lt-pdf-status-link:hover .lt-pdf-status-label { text-decoration: underline; }
+
+.lt-pdf-status-text {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  min-width: 0;
+}
+.lt-pdf-status-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "已过期": the running compile is already behind the document (compile.state.dirty, §2.6). */
+.lt-pdf-stale {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 var(--lt-space-1-5);
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-warning-subtle);
+  color: var(--lt-text-1);
+  font-size: var(--lt-fs-2xs);
+  line-height: var(--lt-lh-2xs);
+  font-weight: var(--lt-weight-semibold);
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   Right group: page field, zoom, dark PDF (§4.14)
+   --------------------------------------------------------------------------------------------------- */
+
+.lt-pdf-viewctl {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+}
+
+.lt-pdf-page {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  margin-right: var(--lt-space-1);
+}
+.lt-pdf-page-input {
+  box-sizing: border-box;
+  width: 40px;
+  height: var(--lt-control-xs);
+  padding: 0 var(--lt-space-1);
+  border: 1px solid var(--lt-border-strong);
+  border-radius: var(--lt-radius-xs);
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+  font: inherit;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  text-align: center;
+}
+.lt-pdf-page-input:focus-visible { outline: none; border-color: var(--lt-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lt-accent) 24%, transparent); }
+.lt-pdf-page-input:disabled { opacity: .4; }
+.lt-pdf-page-total {
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  color: var(--lt-text-2);
+  white-space: nowrap;
+}
+
+/* Zoom menu trigger: 64 wide, the percentage right-aligned. */
+.lt-pdf-zoom-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--lt-space-1);
+  box-sizing: border-box;
+  width: 64px;
+  height: var(--lt-control-sm);
+  padding: 0 var(--lt-space-1);
+  border: 0;
+  border-radius: var(--lt-radius-sm);
+  background: transparent;
+  color: var(--lt-text-2);
+  font: inherit;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  cursor: pointer;
+}
+.lt-pdf-zoom-trigger:hover:not(:disabled) { background: var(--lt-bg-hover); color: var(--lt-text-1); }
+.lt-pdf-zoom-trigger:disabled { opacity: .4; cursor: default; }
+
+.lt-pdf-zoom { padding: var(--lt-space-1); }
+.lt-pdf-zoom-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--lt-control-sm);
+  margin-bottom: var(--lt-space-1);
+  padding: 0 var(--lt-space-2);
+  border: 1px solid var(--lt-border-strong);
+  border-radius: var(--lt-radius-sm);
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+  font: inherit;
+  font-size: var(--lt-fs-sm);
+}
+.lt-pdf-zoom-input:focus-visible { outline: none; border-color: var(--lt-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lt-accent) 24%, transparent); }
+.lt-pdf-zoom-input[aria-invalid="true"] { border-color: var(--lt-danger); }
+.lt-pdf-zoom-list { display: flex; flex-direction: column; }
+.lt-pdf-zoom-list > button {
+  display: flex;
+  align-items: center;
+  height: var(--lt-control-md);
+  padding: 0 var(--lt-space-2);
+  border: 0;
+  border-radius: var(--lt-radius-xs);
+  background: transparent;
+  color: var(--lt-text-1);
+  font: inherit;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.lt-pdf-zoom-list > button:hover { background: var(--lt-bg-hover); }
+.lt-pdf-zoom-list > hr {
+  width: 100%;
+  margin: var(--lt-space-1) 0;
+  border: 0;
+  border-top: 1px solid var(--lt-border-subtle);
+}
+
+/* The ⋯ menu only exists in narrow panes. */
+.lt-pdf-more { display: none; }
+
+/* Narrow panes (§4.14). The thresholds follow the controls' own widths, so the two groups never overlap:
+   the left group needs about 182 px (compile button 118, logs 28, download 28, gaps), the right one 229
+   (page field, − +, the 64 px zoom menu, dark PDF), plus 24 of padding and gap. Below 420 the status text
+   goes (its live region stays for screen readers); below 448 page and zoom fold into ⋯ (the right group
+   is then 60); below 272 download PDF goes as well (the log panel's file list has output.pdf). */
+@container lt-pdf-toolbar (width < 420px) {
+  .lt-pdf-status > :not([role="status"]) { display: none; }
+}
+@container lt-pdf-toolbar (width < 448px) {
+  .lt-pdf-viewctl { display: none; }
+  .lt-pdf-more { display: inline-flex; }
+}
+@container lt-pdf-toolbar (width < 272px) {
+  .lt-pdf-download { display: none; }
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   Quick-preview banner (§2.6): 28 high under the toolbar, for everyone
+   --------------------------------------------------------------------------------------------------- */
+
+.lt-pdf-includeonly {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 var(--lt-space-1) 0 var(--lt-space-2);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  background: var(--lt-bg-selected);
+  color: var(--lt-text-1);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+}
+.lt-pdf-includeonly-icon { flex: none; color: var(--lt-accent-text); }
+.lt-pdf-includeonly-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* [编全文]: ghost, 24 high. */
+.lt-pdf-includeonly .lt-btn { height: var(--lt-control-xs); padding: 0 var(--lt-space-2); }
+
+/* The \include checklist (sm 400 dialog). */
+.lt-pdf-includeonly-help {
+  margin: 0 0 var(--lt-space-3);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  color: var(--lt-text-2);
+}
+.lt-pdf-includeonly-help code,
+.lt-pdf-includeonly-note code { font-family: var(--lt-font-mono); font-size: var(--lt-fs-xs); }
+.lt-pdf-includeonly-note {
+  margin: var(--lt-space-2) 0;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  color: var(--lt-text-2);
+}
+.lt-pdf-includeonly-loading { display: flex; justify-content: center; padding: var(--lt-space-4) 0; }
+.lt-pdf-includeonly-list { margin: 0; padding: 0; list-style: none; }
+.lt-pdf-includeonly-row {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  height: var(--lt-control-md);
+  cursor: pointer;
+}
+.lt-pdf-includeonly-row > input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--lt-accent); }
+.lt-pdf-includeonly-row > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-1);
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   Canvas: progress bar, banners, the viewer's stage, empty states
+   --------------------------------------------------------------------------------------------------- */
+
+.lt-pdf-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--lt-pdf-canvas);
+}
+
+/* 2 px accent bar at the top of the canvas while a compile is on its way (§2.4); indeterminate. */
+.lt-pdf-progress {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: var(--lt-z-sticky);
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lt-pdf-progress::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: var(--lt-accent);
+  animation: lt-pdf-progress 1.2s var(--lt-ease-standard) infinite;
+}
+@keyframes lt-pdf-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .lt-pdf-progress::before { width: 100%; animation: none; }
+}
+:root[data-motion="reduce"] .lt-pdf-progress::before { width: 100%; animation: none; }
+
+/* Failure / compile-service banner (§2.6): 32 high, danger-subtle, 1px danger at 40 % below. */
+.lt-pdf-banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  box-sizing: border-box;
+  height: var(--lt-control-md);
+  padding: 0 var(--lt-space-1) 0 var(--lt-space-3);
+  border-bottom: 1px solid color-mix(in srgb, var(--lt-danger) 40%, transparent);
+  background: var(--lt-danger-subtle);
+  color: var(--lt-text-1);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+}
+.lt-pdf-banner-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lt-pdf-banner .lt-btn { flex: none; height: var(--lt-control-xs); padding: 0 var(--lt-space-2); }
+
+/* The viewer (absolutely positioned, as PDF.js requires) and the states shown instead of it. */
+.lt-pdf-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.lt-pdf-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lt-space-3);
+  padding: var(--lt-space-6);
+  text-align: center;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  color: var(--lt-text-2);
+}
+.lt-pdf-empty > p { margin: 0; }
+
+.lt-pdf-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   Log panel (§2.6 "日志面板"): over the whole canvas, sidebar background
+   --------------------------------------------------------------------------------------------------- */
+
+.lt-pdf-logs {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lt-z-sticky);
+  display: flex;
+  flex-direction: column;
+  background: var(--lt-bg-sidebar);
+}
+.lt-pdf-logs-tabs {
+  flex: none;
+  padding: 0 var(--lt-space-2);
+  border-bottom: 1px solid var(--lt-border-subtle);
+}
+
+/* Tab counts: 16 high, 11/16 600; errors danger, warnings warning (white text), typesetting muted. */
+.lt-pdf-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 16px;
+  min-width: 16px;
+  margin-left: var(--lt-space-1);
+  padding: 0 var(--lt-space-1);
+  border-radius: var(--lt-radius-pill);
+  font-size: var(--lt-fs-2xs);
+  line-height: var(--lt-lh-2xs);
+  font-weight: var(--lt-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.lt-pdf-count[data-kind="error"] { background: var(--lt-danger-fill); color: var(--lt-text-on-accent); }
+.lt-pdf-count[data-kind="warning"] { background: var(--lt-warning-fill); color: var(--lt-text-on-accent); }
+.lt-pdf-count[data-kind="typesetting"] { background: var(--lt-bg-muted-strong); color: var(--lt-text-2); }
+
+.lt-pdf-logs-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-2);
+  padding: var(--lt-space-2);
+}
+.lt-pdf-logs-body:focus-visible { outline-offset: -2px; }
+
+.lt-pdf-logs-footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  padding: var(--lt-space-2);
+  border-top: 1px solid var(--lt-border-subtle);
+}
+.lt-pdf-logs-footer .lt-btn svg { margin-left: var(--lt-space-1); }
+
+.lt-pdf-log-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--lt-space-2);
+  margin: 0;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  color: var(--lt-text-2);
+}
+.lt-pdf-log-loading { display: flex; justify-content: center; padding: var(--lt-space-3) 0; }
+
+/* ---------------------------------------------------------------------------------------------------
+   Log entry (§4.13)
+   --------------------------------------------------------------------------------------------------- */
+
+.lt-pdf-log {
+  container-type: inline-size;
+  flex: none;
+  box-sizing: border-box;
+  padding: var(--lt-space-2) var(--lt-space-2-5);
+  border: 1px solid var(--lt-border-subtle);
+  border-radius: var(--lt-radius-sm);
+  background: var(--lt-bg-surface);
+}
+
+.lt-pdf-log-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lt-space-1);
+}
+.lt-pdf-log-toggle {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lt-space-1-5);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lt-pdf-log-toggle:disabled { cursor: default; }
+.lt-pdf-log-toggle > svg { flex: none; margin-top: 2px; color: var(--lt-text-3); }
+
+/* Level icons in a 16 px slot: error = solid circle, warning = triangle, typesetting = square. */
+.lt-pdf-log-icon {
+  flex: none;
+  position: relative;
+  width: 16px;
+  height: 20px;
+}
+span.lt-pdf-log-icon::before {
+  content: "";
+  position: absolute;
+  inset: 5px 3px;
+}
+.lt-pdf-log-icon[data-level="error"]::before { border-radius: 50%; background: var(--lt-danger-fill); }
+.lt-pdf-log-icon[data-level="warning"]::before {
+  inset: 4px 2px 5px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: var(--lt-warning-fill);
+}
+.lt-pdf-log-icon[data-level="typesetting"]::before { border: 1.5px solid var(--lt-accent-text); border-radius: 1px; }
+svg.lt-pdf-log-icon { height: 16px; margin-top: 2px; color: var(--lt-accent-text); }
+
+.lt-pdf-log-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lt-pdf-log-title {
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  font-weight: var(--lt-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.lt-pdf-log[data-level="error"] .lt-pdf-log-title { color: var(--lt-danger); }
+.lt-pdf-log[data-level="warning"] .lt-pdf-log-title { color: var(--lt-warning); }
+.lt-pdf-log[data-level="typesetting"] .lt-pdf-log-title,
+.lt-pdf-log[data-level="info"] .lt-pdf-log-title { color: var(--lt-accent-text); }
+.lt-pdf-log[data-level="raw"] .lt-pdf-log-title { color: var(--lt-text-1); }
+
+/* The path, ellipsed from the left: an rtl box around left-to-right embedded text. */
+.lt-pdf-log-location {
+  direction: rtl;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-2);
+}
+.lt-pdf-log-location[data-link] { cursor: pointer; }
+.lt-pdf-log-location[data-link]:hover { color: var(--lt-accent-text); text-decoration: underline; }
+
+.lt-pdf-log-actions { flex: none; display: flex; gap: var(--lt-space-1); }
+
+/* ≤ 250 wide: ⌖ moves to its own line. */
+@container (width <= 250px) {
+  .lt-pdf-log-head { flex-wrap: wrap; }
+  .lt-pdf-log-actions { width: 100%; justify-content: flex-end; }
+}
+
+.lt-pdf-log-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-2);
+  margin-top: var(--lt-space-2);
+  padding-top: var(--lt-space-2);
+  border-top: 1px solid var(--lt-border-subtle);
+}
+
+.lt-pdf-log-hint {
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  color: var(--lt-text-1);
+}
+.lt-pdf-log-hint > p { margin: 0; }
+.lt-pdf-log-hint > p + p { margin-top: var(--lt-space-1); }
+.lt-pdf-log-hint code {
+  padding: 0 var(--lt-space-0-5);
+  border-radius: var(--lt-radius-xs);
+  background: var(--lt-bg-muted);
+  font-family: var(--lt-font-mono);
+  font-size: var(--lt-fs-xs);
+}
+
+/* Log text: mono 12/16 on muted, folded beyond 150 px with a 40 px fade and [展开]. */
+.lt-pdf-log-raw {
+  position: relative;
+  border-radius: var(--lt-radius-xs);
+  background: var(--lt-bg-muted);
+}
+.lt-pdf-log-raw > pre {
+  margin: 0;
+  padding: var(--lt-space-1-5) var(--lt-space-2);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--lt-font-mono);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-1);
+}
+.lt-pdf-log-raw[data-folded] > pre {
+  max-height: 150px;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+}
+.lt-pdf-log-more {
+  display: block;
+  margin: 0 auto;
+  padding: var(--lt-space-0-5) var(--lt-space-2);
+  border: 0;
+  border-radius: var(--lt-radius-xs);
+  background: none;
+  color: var(--lt-accent-text);
+  font: inherit;
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  cursor: pointer;
+}
+.lt-pdf-log-more:hover { background: var(--lt-bg-hover); }
+
+/* ---------------------------------------------------------------------------------------------------
+   SyncTeX capsule (§2.4): by the editor | PDF splitter on the PDF side, 130 px from the top, two 24 px buttons
+   --------------------------------------------------------------------------------------------------- */
+
+.lt-pdf-synctex {
+  position: fixed;
+  z-index: var(--lt-z-editor-overlay);
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-0-5);
+  padding: var(--lt-space-0-5) 0;
+  border: 1px solid var(--lt-border);
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-bg-surface);
+  box-shadow: var(--lt-shadow-1);
+}
+.lt-pdf-synctex .lt-iconbtn { border-radius: var(--lt-radius-pill); }

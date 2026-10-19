@@ -1,0 +1,19 @@
+# labtex site latexmkrc (ARCH §6.8), installed as /etc/labtex/latexmkrc (§10.1). Owner: WP5.
+#
+# The worker runs `latexmk -norc -r /etc/labtex/latexmkrc [-r latexmkrc] …` inside the sandbox, so this
+# is the only rc file latexmk reads, followed by the project's own latexmkrc only when the admin has
+# turned on compile.allowProjectLatexmkrc. The first 16 hex digits of this file's sha256 are part of
+# every compile cache key (rcHash, §6.3): editing it deliberately invalidates cached builds.
+#
+# Engine, shell escape, -fmt, -jobname=output and the like are on the command line (§6.8), not here.
+
+$max_repeat = 5;
+$bibtex_use = 2;                       # 有 .bib 就跑 bibtex/biber
+$recorder = 1;
+$silence_logfile_warnings = 1;
+$pdf_previewer = 'none'; $preview_continuous_mode = 0;
+$hash_calc_ignore_pattern{'pdf'} = '^/(CreationDate|ModDate|ID)';
+add_cus_dep('glo', 'gls', 0, 'run_makeglossaries');
+add_cus_dep('acn', 'acr', 0, 'run_makeglossaries');
+sub run_makeglossaries { return system('makeglossaries', $_[0]); }
+# 不设 $go_mode：我们只复制产物、不移走它们，latexmk 的"已是最新"判断仍然有效

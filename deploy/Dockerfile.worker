@@ -1,0 +1,53 @@
+# syntax=docker/dockerfile:1
+# labtex compile worker in a container (ARCH §10.2). UNVERIFIED: the development machine has no docker; RUNBOOK
+# 附录 C lists the checks to run on a machine that has it. The recommended deployment is systemd (RUNBOOK 第 2 章):
+# containers rarely get cgroup delegation, so the limiter falls back to rlimit (the admin page shows a warning).
+#
+#   docker compose -f deploy/compose.yaml build worker        (the build context is the repository root)
+#
+# Stage 1 builds the worker. Stage 2 starts from the official TeX Live image (scheme-full, rebuilt weekly; only
+# second-hand sources say so), adds bubblewrap, the CJK fonts and ghostscript, links TeX Live's fonts into
+# fontconfig, pre-warms the TEXMFVAR seed (luaotfload names, fontconfig cache) the sandbox mounts read-only
+# (ARCH §6.9, §10.1), and writes /etc/labtex/worker.json for the TeX Live it found.
+
+FROM rust:1.96-bookworm AS build
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY crates crates
+RUN cargo build --release --locked -p labtex-worker
+
+FROM texlive/texlive:latest
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends bubblewrap fonts-noto-cjk ghostscript fontconfig libpdf-api2-perl ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && bwrap --version
+# The worker user is uid 1001 in the group of core's `node` user (gid 1000), which owns blobs/ (2750) and
+# builds/ (2770) in the shared volume: the same arrangement as labtex-worker in the labtex group on a host.
+RUN (getent group 1000 >/dev/null || groupadd -g 1000 labtex) \
+ && groupadd -g 1001 labtex-worker \
+ && useradd -u 1001 -g labtex-worker -G 1000 -M -d /nonexistent -s /usr/sbin/nologin labtex-worker \
+ && install -d -o labtex-worker -g labtex-worker -m 0700 /var/cache/labtex-worker /var/lib/labtex-work \
+ && install -d -m 0755 /etc/labtex /var/lib/labtex
+COPY --from=build /src/target/release/labtex-worker /usr/local/bin/labtex-worker
+COPY deploy/latexmkrc /etc/labtex/latexmkrc
+COPY deploy/docker/worker.json.in /etc/labtex/worker.json.in
+# TeX Live's year and binary directory are whatever the image has; engineImpl also carries a hash of the package
+# database, so a rebuilt image (new package versions) never reuses preamble formats dumped by the old one.
+RUN set -eu; \
+    root="$(ls -d /usr/local/texlive/[0-9][0-9][0-9][0-9] | sort | tail -n 1)"; \
+    bin="$(ls -d "$root"/bin/*-linux | head -n 1)"; \
+    impl="texlive-$(basename "$root")-$(sha256sum "$root/tlpkg/texlive.tlpdb" | cut -c1-8)"; \
+    sed -e "s|@TL_ROOT@|$root|" -e "s|@TL_BIN@|$bin|" -e "s|@ENGINE_IMPL@|$impl|" /etc/labtex/worker.json.in > /etc/labtex/worker.json; \
+    ln -sf "$root/texmf-var/fonts/conf/texlive-fontconfig.conf" /etc/fonts/conf.d/09-texlive.conf; \
+    fc-cache -fs; \
+    install -d -o labtex-worker -g labtex-worker /opt/texmf-var-seed /opt/texmf-var-seed/cache; \
+    echo "worker.json: root $root, bin $bin, engineImpl $impl"
+USER labtex-worker
+# A failure here fails the build, as on a host (RUNBOOK §2.7): an unwarmed seed makes every fontspec compile slow.
+RUN PATH="$(sed -n 's/.*"bin": "\(.*\)".*/\1/p' /etc/labtex/worker.json):$PATH" \
+    TEXMFVAR=/opt/texmf-var-seed XDG_CACHE_HOME=/opt/texmf-var-seed/cache \
+    sh -c 'luaotfload-tool -u && fc-cache -v >/dev/null'
+ENV LABTEX_WORKER_CONFIG=/etc/labtex/worker.json
+# selftest refuses to continue when bwrap cannot create its namespaces in this container (security_opt in
+# compose.yaml) instead of falling back to running TeX without a sandbox.
+CMD ["sh", "-c", "labtex-worker selftest --config /etc/labtex/worker.json && exec labtex-worker serve --config /etc/labtex/worker.json"]

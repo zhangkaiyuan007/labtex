@@ -1,0 +1,38 @@
+{
+  "protocol": 1,
+  "jobId": "mgqakofc-00zz",
+  "status": "finished",
+  "reason": "oom",
+  "exitCode": null,
+  "hasPdf": false,
+  "artifacts": [
+    "output.log"
+  ],
+  "coldStart": false,
+  "memoize": {
+    "injected": false,
+    "extracted": 0,
+    "error": "memoize-extract.pl exited with status 2"
+  },
+  "format": {
+    "state": "missing",
+    "key": "4b8f0a8b37777b89292364da537d75cb04d3cdac9f700494a54dd8ee4419b436",
+    "hint": null
+  },
+  "scan": {
+    "errors": 1,
+    "warnings": 0,
+    "passes": 1
+  },
+  "timings": {
+    "syncMs": 4,
+    "engineMs": 812,
+    "collectMs": 9,
+    "totalMs": 830,
+    "filesWritten": 1,
+    "cpuMs": 790,
+    "memPeakMb": 212
+  },
+  "stdoutTail": "Killed\n",
+  "error": null
+}

@@ -1,0 +1,14 @@
+/* HoverCard (DESIGN §4.3): padding 8 on the shared float surface; enters with opacity and a 4px slide
+   from the trigger's side, 150 ms. */
+.lt-hovercard {
+  padding: var(--lt-space-2);
+  animation: lt-hovercard-in var(--lt-dur-fast) var(--lt-ease-out);
+}
+.lt-hovercard[data-side="left"] { animation-name: lt-hovercard-in-left; }
+.lt-hovercard[data-side="top"] { animation-name: lt-hovercard-in-top; }
+.lt-hovercard[data-side="bottom"] { animation-name: lt-hovercard-in-bottom; }
+
+@keyframes lt-hovercard-in { from { opacity: 0; transform: translateX(-4px); } }
+@keyframes lt-hovercard-in-left { from { opacity: 0; transform: translateX(4px); } }
+@keyframes lt-hovercard-in-top { from { opacity: 0; transform: translateY(4px); } }
+@keyframes lt-hovercard-in-bottom { from { opacity: 0; transform: translateY(-4px); } }

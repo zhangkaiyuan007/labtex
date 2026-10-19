@@ -1,0 +1,31 @@
+{
+  // Shared compiler options for every package (ARCH §2.2 rule 7).
+  // Packages extend this file and only add what differs: module resolution, libs, jsx, types.
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["ES2024"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "moduleDetection": "force",
+
+    // ESM only; relative imports carry their `.ts` suffix and run unbuilt under Node's type stripping.
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+
+    "strict": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "useUnknownInCatchVariables": true,
+
+    // Third-party .d.ts files are not ours to fix.
+    "skipLibCheck": true,
+
+    // Nothing is emitted for running code. Composite packages (only `shared`, because it is
+    // referenced) switch to emitDeclarationOnly into node_modules/.cache, which git ignores.
+    "noEmit": true
+  }
+}

@@ -1,0 +1,91 @@
+/* Button (DESIGN §4.0). Sizes: sm 28 / pad 12 / 13·18, md 32 / 14 / 14·20, lg 40 / 20 / 15·22; all 600. */
+.lt-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lt-space-1-5);
+  box-sizing: border-box;
+  height: var(--lt-control-md);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--lt-radius-pill);
+  font: inherit;
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+  font-weight: var(--lt-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--lt-dur-instant) var(--lt-ease-standard);
+}
+.lt-btn[data-size="sm"] {
+  height: var(--lt-control-sm);
+  padding: 0 var(--lt-space-3);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+}
+.lt-btn[data-size="lg"] {
+  height: var(--lt-control-lg);
+  padding: 0 var(--lt-space-5);
+  gap: var(--lt-space-2);
+  font-size: var(--lt-fs-msg);
+  line-height: var(--lt-lh-msg);
+}
+.lt-btn[data-block] { display: flex; width: 100%; }
+
+.lt-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.lt-btn-icon > svg { width: 16px; height: 16px; }
+.lt-btn[data-size="lg"] .lt-btn-icon,
+.lt-btn[data-size="lg"] .lt-btn-icon > svg { width: 20px; height: 20px; }
+
+/* Loading without an icon: the label keeps its space, the spinner sits on top of it. */
+.lt-btn-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lt-btn-label[data-covered] { opacity: 0; }   /* not visibility: the label stays the accessible name */
+
+/* Variants */
+.lt-btn[data-variant="primary"] { background: var(--lt-accent); color: var(--lt-text-on-accent); }
+.lt-btn[data-variant="primary"]:hover:not(:disabled, [data-loading]) { background: var(--lt-accent-hover); }
+.lt-btn[data-variant="primary"]:active:not(:disabled, [data-loading]) { background: var(--lt-accent-pressed); }
+
+.lt-btn[data-variant="secondary"] { background: var(--lt-bg-muted); color: var(--lt-text-1); }
+.lt-btn[data-variant="secondary"]:hover:not(:disabled, [data-loading]) { background: var(--lt-bg-muted-strong); }
+.lt-btn[data-variant="secondary"]:active:not(:disabled, [data-loading]) {
+  background: linear-gradient(var(--lt-bg-pressed), var(--lt-bg-pressed)) var(--lt-bg-muted-strong);
+}
+
+.lt-btn[data-variant="ghost"] { background: transparent; color: var(--lt-text-1); }
+.lt-btn[data-variant="ghost"]:hover:not(:disabled, [data-loading]) { background: var(--lt-bg-hover); }
+.lt-btn[data-variant="ghost"]:active:not(:disabled, [data-loading]) { background: var(--lt-bg-pressed); }
+
+/* danger: hover and press darken by 8 % / 16 % black */
+.lt-btn[data-variant="danger"] { background: var(--lt-danger-fill); color: var(--lt-text-on-accent); }
+.lt-btn[data-variant="danger"]:hover:not(:disabled, [data-loading]) {
+  background: color-mix(in srgb, var(--lt-danger-fill), #000 8%);
+}
+.lt-btn[data-variant="danger"]:active:not(:disabled, [data-loading]) {
+  background: color-mix(in srgb, var(--lt-danger-fill), #000 16%);
+}
+
+/* Solid accent and danger buttons: a ring with a gap of surface colour instead of the outline (§6.2). */
+.lt-btn[data-variant="primary"]:focus-visible,
+.lt-btn[data-variant="danger"]:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--lt-bg-surface), 0 0 0 4px var(--lt-focus);
+}
+
+.lt-btn:disabled { opacity: .4; cursor: default; }
+.lt-btn[data-loading] { cursor: progress; }

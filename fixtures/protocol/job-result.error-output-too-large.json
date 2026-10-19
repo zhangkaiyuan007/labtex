@@ -1,0 +1,32 @@
+{
+  "protocol": 1,
+  "jobId": "mgqakrig-ab12",
+  "status": "error",
+  "reason": "output_too_large",
+  "exitCode": null,
+  "hasPdf": false,
+  "artifacts": [],
+  "coldStart": false,
+  "memoize": null,
+  "format": {
+    "state": "disabled",
+    "key": null,
+    "hint": null
+  },
+  "scan": {
+    "errors": 0,
+    "warnings": 0,
+    "passes": 0
+  },
+  "timings": {
+    "syncMs": 0,
+    "engineMs": 0,
+    "collectMs": 0,
+    "totalMs": 0,
+    "filesWritten": 0,
+    "cpuMs": null,
+    "memPeakMb": null
+  },
+  "stdoutTail": "",
+  "error": "artifacts exceed outputMaxMb (300 MB)"
+}

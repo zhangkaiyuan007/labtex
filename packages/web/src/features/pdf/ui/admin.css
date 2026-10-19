@@ -1,0 +1,104 @@
+/* AdminCompilePanel — /admin/compile (DESIGN §2.9 "编译队列"). Typography and table metrics follow the
+   admin page's other tables (§2.9 "网络"): title 18/24 600, header row 36 at 12/16 600 --lt-text-2, rows
+   40 at 13/18, numbers right-aligned with tabular figures. */
+
+.lt-admin-compile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-3);
+  max-width: 960px;
+  color: var(--lt-text-1);
+}
+
+.lt-admin-compile-title {
+  margin: 0;
+  font-size: var(--lt-fs-lg);
+  line-height: var(--lt-lh-lg);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-admin-compile-subtitle {
+  margin: var(--lt-space-3) 0 0;
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+  font-weight: var(--lt-weight-semibold);
+}
+
+.lt-admin-compile-loading { display: flex; justify-content: center; padding: var(--lt-space-12) 0; }
+
+/* "编译服务在线 · 6 / 8 在跑 · 其中导言区 1" with a status dot (green up, red down). */
+.lt-admin-compile-status {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  margin: 0;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-variant-numeric: tabular-nums;
+}
+.lt-admin-compile-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lt-danger-fill);
+}
+.lt-admin-compile-status[data-up] .lt-admin-compile-dot { background: var(--lt-success-fill); }
+
+/* The compile service's start-up configuration: a two-column definition list. */
+.lt-admin-compile-worker {
+  padding: var(--lt-space-3) var(--lt-space-4);
+  border: 1px solid var(--lt-border-subtle);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-bg-surface);
+}
+.lt-admin-compile-worker > dl { margin: 0; }
+.lt-admin-compile-row {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: var(--lt-space-4);
+  padding: var(--lt-space-1) 0;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+}
+.lt-admin-compile-row > dt { color: var(--lt-text-2); }
+.lt-admin-compile-row > dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lt-admin-compile-row[data-warn] > dd { color: var(--lt-warning); }
+.lt-admin-compile-note {
+  margin: var(--lt-space-2) 0 0;
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+}
+
+.lt-admin-compile-empty {
+  margin: 0;
+  padding: var(--lt-space-4) 0;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  color: var(--lt-text-2);
+}
+
+.lt-admin-compile-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+}
+.lt-admin-compile-table th {
+  height: 36px;
+  padding: 0 var(--lt-space-2);
+  border-bottom: 1px solid var(--lt-border);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  font-weight: var(--lt-weight-semibold);
+  color: var(--lt-text-2);
+  text-align: left;
+  white-space: nowrap;
+}
+.lt-admin-compile-table td {
+  height: 40px;
+  padding: 0 var(--lt-space-2);
+  border-bottom: 1px solid var(--lt-border-subtle);
+}
+.lt-admin-compile-table .lt-admin-num { text-align: right; font-variant-numeric: tabular-nums; }
+.lt-admin-compile-table td:last-child { text-align: right; }

@@ -1,0 +1,21 @@
+% Ported from Overleaf services/clsi/test/acceptance/fixtures/examples/subdirectories/subdirectory/main.tex
+% (https://github.com/overleaf/overleaf, commit e039ad2), AGPL-3.0. Test corpus for the lezer-latex grammar.
+\documentclass{article}
+
+\usepackage{graphicx}
+
+\begin{document}
+
+Hello world, I'm in a subdirectory \cite{DouglasAdams}
+
+\input{chapter1.tex}
+\input{chapter2.tex}
+
+\begin{centering}
+\includegraphics[width=0.5\textwidth]{image.png}
+\end{centering}
+
+\bibliographystyle{plain}
+\bibliography{bibliography}
+
+\end{document}

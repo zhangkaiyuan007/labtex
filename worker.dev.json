@@ -1,0 +1,28 @@
+{
+  "workerId": "dev",
+  "listen": "127.0.0.1:3101",
+  "secretFile": ".data/worker.secret",
+  "blobsDir": ".data/blobs",
+  "buildsDir": ".data/builds",
+  "workRoot": ".data/worker/work",
+  "cacheRoot": ".data/worker/cache",
+  "engine": "tectonic",
+  "sandbox": "bwrap",
+  "limiter": "auto",
+  "slots": 0,
+  "maxWarmProjects": 64,
+  "maxProjectWorkMb": 1024,
+  "fmtCacheMaxMb": 2048,
+  "tz": "Asia/Shanghai",
+  "texlive": {
+    "root": "/usr/local/texlive/2026",
+    "bin": "/usr/local/texlive/2026/bin/x86_64-linux",
+    "latexmkrc": "deploy/latexmkrc",
+    "texmfVarSeed": ".data/worker/cache/texmf-var-seed",
+    "engineImpl": "texlive-2026"
+  },
+  "tectonic": {
+    "bin": "/usr/bin/tectonic",
+    "cacheDir": "${HOME}/.cache/tectonic"
+  }
+}

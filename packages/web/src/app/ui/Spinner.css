@@ -1,0 +1,20 @@
+/* Spinner: a 2px ring with one transparent quarter, one turn per 0.8 s. */
+.lt-spinner {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--lt-radius-pill);
+  animation: lt-spin 800ms linear infinite;
+  vertical-align: middle;
+}
+.lt-spinner[data-size="12"] { width: 12px; height: 12px; border-width: 1.5px; }
+.lt-spinner[data-size="14"] { width: 14px; height: 14px; }
+.lt-spinner[data-size="20"] { width: 20px; height: 20px; }
+
+@keyframes lt-spin {
+  to { transform: rotate(360deg); }
+}

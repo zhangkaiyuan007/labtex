@@ -1,0 +1,101 @@
+/* Sign-in and invite pages (DESIGN §2.1): app background, a card 20vh from the top (not vertically centred, so
+   the card does not jump when a phone keyboard opens), 32 padding, radius 16, surface; light: --lt-shadow-2,
+   dark: a 1px border (--lt-float-border is transparent in light). */
+.lt-auth-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 20vh var(--lt-space-4) var(--lt-space-8);
+  background: var(--lt-bg-app);
+}
+.lt-auth-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 400px;
+  padding: var(--lt-space-8);
+  border: 1px solid var(--lt-float-border);
+  border-radius: var(--lt-radius-xl);
+  background: var(--lt-bg-surface);
+  box-shadow: var(--lt-shadow-2);
+}
+.lt-auth-card[data-width="wide"] { max-width: 440px; }
+@media (max-width: 599px) {
+  .lt-auth-page { padding-top: var(--lt-space-8); }
+  .lt-auth-card { padding: var(--lt-space-6); }
+}
+
+.lt-auth-wordmark {
+  margin: 0;
+  font-size: var(--lt-fs-2xl);
+  line-height: var(--lt-lh-2xl);
+  font-weight: var(--lt-weight-semibold);
+  letter-spacing: -0.01em;
+}
+.lt-auth-subtitle {
+  margin: 0;
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+}
+.lt-auth-heading {
+  margin: 0;
+  font-size: var(--lt-fs-md);
+  line-height: var(--lt-lh-md);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-auth-form { display: flex; flex-direction: column; gap: var(--lt-space-4); margin-top: var(--lt-space-6); }
+.lt-auth-field { display: flex; flex-direction: column; gap: var(--lt-space-1-5); }
+.lt-auth-label {
+  color: var(--lt-text-1);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-medium);
+}
+.lt-auth-hint {
+  margin: 0;
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}
+/* Wrong credentials and similar: at the top of the card, danger-subtle, radius 8, padding 8 12. */
+.lt-auth-alert {
+  margin: 0;
+  padding: var(--lt-space-2) var(--lt-space-3);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-danger-subtle);
+  color: var(--lt-danger);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+}
+.lt-auth-submit { margin-top: var(--lt-space-2); }
+.lt-auth-divider { height: 1px; margin: var(--lt-space-4) 0; border: 0; background: var(--lt-border-subtle); }
+.lt-auth-foot {
+  margin: 0;
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+}
+.lt-auth-link {
+  color: var(--lt-accent-text);
+  font-weight: var(--lt-weight-medium);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.lt-auth-link:hover { text-decoration: underline; }
+
+/* Under the card: "主题 ☀ / ☾ · v0.1" (12/16, --lt-text-3). */
+.lt-auth-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  margin-top: var(--lt-space-4);
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}

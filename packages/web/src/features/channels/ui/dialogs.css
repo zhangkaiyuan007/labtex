@@ -1,0 +1,27 @@
+/* Forms inside the channel dialogs (DESIGN §4.15: section titles 13/18 600 --lt-text-2, 24 between sections). */
+
+.lt-form { display: flex; flex-direction: column; gap: var(--lt-space-4); }
+.lt-field { display: flex; flex-direction: column; gap: var(--lt-space-1-5); }
+.lt-field-label { font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm); font-weight: var(--lt-weight-semibold); color: var(--lt-text-2); }
+.lt-field-hint { font-size: var(--lt-fs-xs); line-height: var(--lt-lh-xs); color: var(--lt-text-3); }
+.lt-form-error { margin: 0; font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm); color: var(--lt-danger); }
+.lt-dialog-note { margin: 0 0 var(--lt-space-2); font-size: var(--lt-fs-base); line-height: var(--lt-lh-base); color: var(--lt-text-2); }
+
+.lt-pick-list { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+.lt-pick-item {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2-5);
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--lt-space-2);
+  border: 0;
+  border-radius: var(--lt-radius-md);
+  background: none;
+  font: inherit;
+  color: var(--lt-text-1);
+  text-align: left;
+  cursor: pointer;
+}
+.lt-pick-item:hover { background: var(--lt-bg-hover); }
+.lt-pick-item[data-selected] { background: var(--lt-bg-selected); color: var(--lt-accent-text-strong); }

@@ -1,0 +1,519 @@
+/* Paper workspace (DESIGN §2.4): top bar 40, rail 40, panel 240, splitters 7 / 6, discussion 340. */
+
+.lt-ws {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--lt-bg-app);
+  color: var(--lt-text-1);
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------- skip link (DESIGN §6.2 跳过链接) */
+
+/* The first focusable element of the workspace: out of sight until it has the focus, then a pill at the top
+   left over the top bar (the channel shell's .lt-skip-link look; that CSS is not loaded here). */
+.lt-ws-skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lt-ws-skip:focus {
+  position: fixed;
+  top: var(--lt-space-1);
+  left: var(--lt-space-2);
+  z-index: var(--lt-z-popover);
+  display: inline-flex;
+  align-items: center;
+  height: var(--lt-control-sm);
+  padding: 0 var(--lt-space-3);
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-bg-float);
+  box-shadow: var(--lt-shadow-2);
+  color: var(--lt-accent-text);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-medium);
+  text-decoration: none;
+}
+
+/* ---------------------------------------------------------------------------------------- top bar */
+
+.lt-ws-top {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-3);
+  height: var(--lt-toolbar-h);
+  padding: 0 var(--lt-space-2);
+  background: var(--lt-bg-surface);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  flex: none;
+  min-width: 0;
+}
+
+.lt-ws-top-left {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.lt-ws-top-gap {
+  width: var(--lt-space-2);
+  flex: none;
+}
+
+.lt-ws-top-mid {
+  flex: none;
+}
+
+.lt-ws-top-right {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  flex: none;
+}
+
+.lt-ws-crumb {
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  color: var(--lt-text-2);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.lt-ws-crumb:hover {
+  color: var(--lt-text-1);
+  text-decoration: underline;
+}
+
+.lt-ws-crumb-sep {
+  color: var(--lt-text-3);
+}
+
+.lt-ws-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  max-width: 320px;
+  height: var(--lt-control-sm);
+  padding: 0 var(--lt-space-1-5);
+  border: 0;
+  border-radius: var(--lt-radius-sm);
+  background: none;
+  color: var(--lt-text-1);
+  font: inherit;
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+  font-weight: var(--lt-weight-semibold);
+  cursor: pointer;
+}
+
+.lt-ws-title:hover {
+  background: var(--lt-bg-hover);
+}
+
+.lt-ws-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lt-menubar {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-0-5);
+}
+
+.lt-menubar-trigger {
+  height: var(--lt-control-sm);
+  padding: 0 var(--lt-space-2);
+  border: 0;
+  border-radius: var(--lt-radius-sm);
+  background: none;
+  color: var(--lt-text-1);
+  font: inherit;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  cursor: pointer;
+}
+
+.lt-menubar-trigger:hover,
+.lt-menubar-trigger[aria-expanded='true'] {
+  background: var(--lt-bg-hover);
+}
+
+.lt-menubar-trigger:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.lt-ws-presence {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  height: var(--lt-control-sm);
+  padding: 0 var(--lt-space-1);
+  border: 0;
+  border-radius: var(--lt-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  --lt-stack-bg: var(--lt-bg-surface);
+}
+
+.lt-ws-presence:hover {
+  background: var(--lt-bg-hover);
+  --lt-stack-bg: var(--lt-bg-hover);
+}
+
+.lt-ws-live {
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+  color: var(--lt-live-text);
+  white-space: nowrap;
+}
+
+.lt-ws-people {
+  list-style: none;
+  margin: 0;
+  padding: var(--lt-space-1);
+}
+
+.lt-ws-person {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  min-height: var(--lt-control-lg);
+  padding: 0 var(--lt-space-2);
+}
+
+.lt-ws-person-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lt-ws-person-name {
+  font-size: var(--lt-fs-sm);
+  font-weight: var(--lt-weight-semibold);
+  color: var(--u);
+}
+
+.lt-ws-person-where {
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------------------------ offline bar */
+
+.lt-offline {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  height: var(--lt-control-md);
+  padding: 0 var(--lt-space-3);
+  background: var(--lt-warning-subtle);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  color: var(--lt-text-1);
+  flex: none;
+}
+
+.lt-offline-icon {
+  color: var(--lt-warning);
+  flex: none;
+}
+
+.lt-offline[data-phase='reconnected'] {
+  background: var(--lt-success-subtle);
+  animation: lt-offline-out var(--lt-dur-fast) var(--lt-ease-in) 1850ms forwards;
+}
+
+.lt-offline[data-phase='reconnected'] .lt-offline-icon {
+  color: var(--lt-success);
+}
+
+@keyframes lt-offline-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ----------------------------------------------------------------------------------- rail + panels */
+
+.lt-ws-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.lt-ws-rail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: var(--lt-ws-rail-w);
+  padding: var(--lt-space-1);
+  background: var(--lt-bg-sidebar);
+  border-right: 1px solid var(--lt-border-subtle);
+  flex: none;
+}
+
+.lt-ws-rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-1);
+}
+
+.lt-ws-rail-tab {
+  position: relative;
+}
+
+.lt-ws-rail-tab[data-selected] {
+  background: var(--lt-bg-selected);
+  color: var(--lt-accent-text-strong);
+}
+
+.lt-ws-rail-tab[data-selected]::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--lt-space-1));
+  top: 6px;
+  width: 3px;
+  height: 20px;
+  border-radius: 0 var(--lt-radius-xs) var(--lt-radius-xs) 0;
+  background: var(--lt-accent);
+}
+
+.lt-ws-panels {
+  flex: 1;
+  min-width: 0;
+}
+
+.lt-ws-sep {
+  flex: none;
+  width: var(--lt-splitter-w);
+  background: var(--lt-splitter);
+  outline-offset: -2px;
+}
+
+.lt-ws-sep[data-orientation='horizontal'],
+.lt-ws-files > .lt-ws-sep {
+  width: auto;
+  height: var(--lt-splitter-h);
+}
+
+.lt-ws-sep:hover,
+.lt-ws-sep[data-separator='active'] {
+  background: var(--lt-splitter-grip);
+}
+
+.lt-ws-railpanel {
+  height: 100%;
+  background: var(--lt-bg-sidebar);
+  overflow: hidden;
+}
+
+.lt-ws-files {
+  height: 100%;
+}
+
+.lt-ws-pane {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  background: var(--lt-bg-surface);
+  overflow: hidden;
+}
+
+.lt-ws-chat {
+  height: 100%;
+  background: var(--lt-bg-surface);
+  border-left: 1px solid var(--lt-border);
+  overflow: hidden;
+}
+
+/* Folded discussion column: the "展开讨论" button floats over the PDF, 8 below its 36 toolbar — and below the
+   bars the PDF pane (WP9) shows under its toolbar, whose right ends carry actions: the quick-preview bar (28,
+   [编全文]), a failure or offline banner (32, [查看日志]). While the log panel covers the canvas the button
+   is not shown: below the log's tab row it would sit exactly on the first entry's ⌖ 跳到代码 (usually the
+   first error), and the top bar's discussion toggle is still there. CSS-only coupling to WP9's class names,
+   as in channels/integrations/margin.css. */
+.lt-ws-chat-fab {
+  position: absolute;
+  top: calc(var(--lt-subbar-h) + var(--lt-ws-fab-preview, 0px) + var(--lt-ws-fab-canvas, 0px) + var(--lt-space-2));
+  inset-inline-end: var(--lt-space-2);
+  z-index: var(--lt-z-editor-overlay);
+  background: var(--lt-bg-surface);
+  border: 1px solid var(--lt-border);
+}
+.lt-ws-pane:has(.lt-pdf-includeonly) { --lt-ws-fab-preview: var(--lt-control-sm); }
+.lt-ws-pane:has(.lt-pdf-banner) { --lt-ws-fab-canvas: var(--lt-control-md); }
+.lt-ws-pane:has(.lt-pdf-logs) .lt-ws-chat-fab { display: none; }
+
+/* 900–1199 / 600–899: the panel (240) and the discussion column (340) open over the editor. */
+.lt-ws-overlay {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: var(--lt-z-drawer);
+  background: var(--lt-bg-surface);
+  box-shadow: var(--lt-shadow-3);
+}
+
+.lt-ws-overlay-rail {
+  inset-inline-start: var(--lt-ws-rail-w);
+  width: var(--lt-ws-panel-w);
+}
+
+.lt-ws-overlay-chat {
+  inset-inline-end: 0;
+  width: var(--lt-chat-w);
+}
+
+/* ------------------------------------------------------------------------------- unavailable paper */
+
+.lt-ws-gone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lt-space-3);
+  min-height: 100vh;
+  padding: var(--lt-space-6);
+  text-align: center;
+}
+
+.lt-ws-gone-title {
+  margin: 0;
+  font-size: var(--lt-fs-xl);
+  line-height: var(--lt-lh-xl);
+}
+
+.lt-ws-gone-text {
+  margin: 0;
+  font-size: var(--lt-fs-base);
+  color: var(--lt-text-2);
+}
+
+/* ------------------------------------------------------------------------------------- shortcuts */
+
+.lt-shortcuts {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--lt-fs-sm);
+}
+
+.lt-shortcuts td {
+  height: var(--lt-control-md);
+  border-bottom: 1px solid var(--lt-border-subtle);
+}
+
+.lt-shortcuts-keys {
+  text-align: end;
+  white-space: nowrap;
+  color: var(--lt-text-2);
+}
+
+.lt-shortcuts-keys kbd {
+  display: inline-block;
+  min-width: 20px;
+  margin-inline-start: var(--lt-space-0-5);
+  padding: 0 var(--lt-space-1);
+  border: 1px solid var(--lt-border);
+  border-radius: var(--lt-radius-xs);
+  font-family: var(--lt-font-ui);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------------- phones (DESIGN §2.10) */
+
+.lt-mws {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--lt-bg-surface);
+}
+
+.lt-mws-head {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  height: 56px;
+  padding: 0 var(--lt-space-1);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  flex: none;
+}
+
+.lt-mws-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--lt-fs-md);
+  line-height: var(--lt-lh-md);
+  font-weight: var(--lt-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* PDF tab: the pane, and the one-line status under it (DESIGN §2.10). */
+.lt-mws-pdf {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.lt-mws-pdf-pane {
+  flex: 1;
+  min-height: 0;
+}
+
+.lt-mws-status {
+  flex: none;
+  margin: 0;
+  padding: var(--lt-space-2) var(--lt-space-3);
+  padding-bottom: calc(var(--lt-space-2) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--lt-border-subtle);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-2);
+  text-align: center;
+}
+
+.lt-mws-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border-bottom: 1px solid var(--lt-border-subtle);
+  flex: none;
+}
+
+.lt-mws-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}

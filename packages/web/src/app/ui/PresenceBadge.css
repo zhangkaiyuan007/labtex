@@ -1,0 +1,95 @@
+/* PresenceBadge (DESIGN §4.5). Sits at the row's end; the row keeps ≥ 8px between name and badge. */
+.lt-presence {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  flex: none;
+  margin-left: var(--lt-space-2);
+}
+.lt-presence-people { display: inline-flex; align-items: center; isolation: isolate; }
+
+.lt-presence-item {
+  position: relative;
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lt-radius-pill);
+  background: none;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px var(--lt-stack-bg, var(--lt-bg-surface));
+  animation: lt-presence-in var(--lt-dur-fast) var(--lt-ease-out);
+}
+.lt-presence-item + .lt-presence-item { margin-left: -4px; }
+/* Hit area: at least 24 × 24 (DESIGN §6.4), 44 × 44 on touch screens, centred on the 16px avatar. */
+.lt-presence-item::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+}
+@media (pointer: coarse) {
+  .lt-presence-item::before { width: 44px; height: 44px; }
+}
+.lt-presence-item:hover,
+.lt-presence-item:focus-visible { z-index: 100 !important; }
+/* The person I follow: the ring becomes 2px accent instead of the background colour. */
+.lt-presence-item[data-following] { box-shadow: 0 0 0 2px var(--lt-accent); }
+.lt-presence-item[data-leaving],
+.lt-presence-dot[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--lt-dur-fast) var(--lt-ease-in);
+}
+
+.lt-presence-more {
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  background: var(--lt-bg-muted-strong);
+  color: var(--lt-text-2);
+  font: inherit;
+  font-size: 9px;
+  line-height: 1;
+  font-weight: var(--lt-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* File-tab variant: 6px colour dots. */
+.lt-presence[data-variant="dots"] .lt-presence-people { gap: var(--lt-space-0-5); }
+.lt-presence-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--lt-radius-pill);
+  background: var(--u);
+  animation: lt-presence-in var(--lt-dur-fast) var(--lt-ease-out);
+}
+
+/* Compile errors on this row: 16 high pill, danger fill, 11/16 600 white. */
+.lt-presence-errors {
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--lt-space-1);
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-danger-fill);
+  color: var(--lt-text-on-accent);
+  font-size: var(--lt-fs-2xs);
+  line-height: var(--lt-lh-2xs);
+  font-weight: var(--lt-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+/* Main file: 6px dot in --lt-text-3. */
+.lt-presence-main {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-text-3);
+}
+
+@keyframes lt-presence-in {
+  from { opacity: 0; transform: scale(.6); }
+}

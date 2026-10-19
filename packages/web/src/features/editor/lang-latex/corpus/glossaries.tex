@@ -1,0 +1,19 @@
+% Ported from Overleaf services/clsi/test/acceptance/fixtures/examples/glossaries/main.tex
+% (https://github.com/overleaf/overleaf, commit e039ad2), AGPL-3.0. Test corpus for the lezer-latex grammar.
+\documentclass{article}
+
+\usepackage{glossaries}
+\makeglossaries
+
+\newglossaryentry{Physics}{
+  name=Physics,
+  description={is the study of stuff}
+}
+
+\begin{document}
+
+To solve various problems in \Gls{Physics} it can useful to express any arbitrary piecewise-smooth function as a Fourier Series composed of multiple sine and cosine funcions.
+
+\printglossaries
+
+\end{document}

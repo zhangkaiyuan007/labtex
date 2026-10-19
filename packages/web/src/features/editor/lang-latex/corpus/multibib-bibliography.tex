@@ -1,0 +1,25 @@
+% Ported from Overleaf services/clsi/test/acceptance/fixtures/examples/multibib_bibliography/main.tex
+% (https://github.com/overleaf/overleaf, commit e039ad2), AGPL-3.0. Test corpus for the lezer-latex grammar.
+\documentclass{report}
+
+\usepackage{multibib}
+\newcites{one}{First references}
+
+\begin{document}
+
+\chapter{First chapter}
+
+The answer to life the universe and everything is 42 \citeone{DouglasAdams}
+
+\bibliographystyleone{plain}
+\bibliographyone{bibliography}
+
+\chapter{Second chapter}
+
+All that glitters is not gold \cite{Tolkien}
+
+\bibliographystyle{plain}
+\bibliography{bibliography}
+
+\end{document}
+

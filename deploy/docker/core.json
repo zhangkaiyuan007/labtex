@@ -1,0 +1,17 @@
+{
+  "listen": { "host": "0.0.0.0", "port": 3001 },
+  "publicUrl": "https://tex.lab.example",
+  "devOrigins": [],
+  "dataDir": "/var/lib/labtex",
+  "webDist": "/opt/labtex/packages/web/dist",
+  "cookieSecure": true,
+  "worker": {
+    "runner": "http",
+    "url": "http://127.0.0.1:3101",
+    "secretFile": "/etc/labtex/worker.secret"
+  },
+  "http": {
+    "trustedProxies": ["127.0.0.1", "::1", "172.30.57.1"],
+    "maxBodyBytes": 104857600
+  }
+}

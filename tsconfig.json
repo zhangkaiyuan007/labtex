@@ -1,0 +1,12 @@
+{
+  // Solution file: `npm run typecheck` (= `tsc -b`) checks shared, then server and web, then the e2e specs
+  // and harness, then the tool configs (vitest / Vite / Playwright).
+  "files": [],
+  "references": [
+    { "path": "./packages/shared" },
+    { "path": "./packages/server" },
+    { "path": "./packages/web" },
+    { "path": "./e2e" },
+    { "path": "./tsconfig.tools.json" }
+  ]
+}

@@ -1,0 +1,61 @@
+/* The PDF canvas (DESIGN §2.4 "PDF 窗格"): canvas background grey-13 / grey-4, pages 12 apart with
+   Overleaf's page shadow [OL §1.6], dark pages by filter, SyncTeX boxes, the 250 ms cross-fade between
+   builds. PDF.js requires its container to be absolutely positioned. */
+
+.lt-pdf-viewer {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: var(--lt-pdf-canvas);
+  view-transition-name: lt-pdf-viewer;
+  -webkit-font-smoothing: initial;
+}
+.lt-pdf-viewer:focus { outline: none; }
+.lt-pdf-viewer:focus-visible { outline: 2px solid var(--lt-focus); outline-offset: -2px; }
+
+.lt-pdf-viewer .pdfViewer {
+  position: relative;   /* the containing block of the SyncTeX boxes */
+  min-height: 100%;
+}
+
+.lt-pdf-viewer .pdfViewer .page {
+  box-sizing: content-box;
+  margin: var(--lt-space-3) auto;
+  border: 0;
+  box-shadow:
+    0 5px 5px 0 #23282f0d,
+    0 3px 14px 0 #23282f08,
+    0 8px 10px 0 #23282f14;
+}
+/* PDF.js's own loading spinner on each page: the pane shows its own progress. */
+.lt-pdf-viewer .pdfViewer .page.loadingIcon::after { display: none; }
+
+/* Avoids slow text-layer resets in Safari and mozilla/pdf.js#13840 in Chrome (as Overleaf does). */
+.lt-pdf-viewer .textLayer { will-change: transform; }
+.lt-pdf-viewer .annotationLayer { will-change: transform; }
+.lt-pdf-viewer .textLayer br::selection { background: transparent; }
+
+.lt-pdf-viewer[data-dark] .pdfViewer .page {
+  filter: invert(95%) hue-rotate(180deg) brightness(90%) contrast(90%);
+}
+
+/* Forward SyncTeX: rgb(255 255 0), 0 → .5 when the box is fully in view, back to 0 after 1100 ms. */
+.lt-pdf-highlight {
+  position: absolute;
+  background: rgb(255 255 0);
+  opacity: 0;
+  pointer-events: none;
+  scroll-margin: 72px;
+  transition: opacity 1s;
+}
+.lt-pdf-highlight[data-on] { opacity: .5; }
+/* Reduced motion (DESIGN §3.10): the box appears and goes without the fade. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .lt-pdf-highlight { transition: none; }
+}
+:root[data-motion="reduce"] .lt-pdf-highlight { transition: none; }
+
+::view-transition-old(lt-pdf-viewer),
+::view-transition-new(lt-pdf-viewer) {
+  animation-duration: 250ms;
+}

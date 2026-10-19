@@ -1,0 +1,49 @@
+/* Tab row (DESIGN §4.0). */
+.lt-tabs {
+  display: flex;
+  align-items: stretch;
+  height: var(--lt-subbar-h);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.lt-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-space-1-5);
+  flex: none;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--lt-text-2);
+  font: inherit;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lt-tab:hover:not(:disabled) { color: var(--lt-text-1); }
+.lt-tab[aria-selected="true"] { color: var(--lt-text-1); font-weight: var(--lt-weight-semibold); }
+.lt-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  bottom: 0;
+  left: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--lt-accent);
+}
+.lt-tab:disabled { opacity: .4; cursor: default; }
+.lt-tab:focus-visible { outline-offset: -2px; }
+
+/* Width of the semibold label, reserved invisibly so the row does not jump on selection. */
+.lt-tab-label { display: inline-grid; }
+.lt-tab-label::after {
+  content: attr(data-text);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: var(--lt-weight-semibold);
+}

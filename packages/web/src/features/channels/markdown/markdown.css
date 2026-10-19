@@ -1,0 +1,49 @@
+/* Message bodies (DESIGN §4.6.1 "正文里的嵌入元素"). Sizes and line heights come from the container
+   (bubble 15/22, compact row 14/20); this file only styles what Markdown produces. */
+
+.lt-md { overflow-wrap: anywhere; }
+.lt-md > :first-child { margin-top: 0; }
+.lt-md > :last-child { margin-bottom: 0; }
+.lt-md p { margin: 0 0 var(--lt-space-1-5); white-space: pre-wrap; }
+.lt-md ul, .lt-md ol { margin: 0 0 var(--lt-space-1-5); padding-left: var(--lt-space-5); }
+.lt-md h1, .lt-md h2, .lt-md h3, .lt-md h4, .lt-md h5, .lt-md h6 {
+  margin: var(--lt-space-1) 0; font-size: inherit; line-height: inherit; font-weight: var(--lt-weight-semibold);
+}
+.lt-md hr { border: 0; border-top: 1px solid var(--lt-border-subtle); margin: var(--lt-space-2) 0; }
+
+.lt-md a { color: var(--lt-accent-text); text-decoration: none; }
+.lt-md a:hover { text-decoration: underline; }
+.lt-md[data-own] a { color: var(--lt-bubble-out-link); }
+
+/* Inline code: mono 13, 1/4 padding, radius 4, muted background. */
+.lt-md code {
+  font-family: var(--lt-font-mono); font-size: 13px; padding: 1px 4px;
+  border-radius: var(--lt-radius-xs); background: var(--lt-bg-muted);
+}
+/* Code blocks: mono 13/20, padding 8, radius 6, scroll past 320 high. */
+.lt-md pre {
+  margin: 0 0 var(--lt-space-1-5); padding: var(--lt-space-2); border-radius: var(--lt-radius-sm);
+  background: var(--lt-bg-muted); max-height: 320px; overflow: auto;
+  font-family: var(--lt-font-mono); font-size: 13px; line-height: 20px;
+}
+.lt-md pre code { padding: 0; background: none; font-size: inherit; white-space: pre; }
+
+/* Quotes: 3px strong rule, 10 indent, secondary text. */
+.lt-md blockquote {
+  margin: 0 0 var(--lt-space-1-5); padding-left: var(--lt-space-2-5);
+  border-left: 3px solid var(--lt-border-strong); color: var(--lt-text-2);
+}
+
+/* @mentions and reference chips: 0 4 padding, radius 4, selected tint, strong accent text, 500. */
+.lt-md .lt-mention, .lt-md .lt-ref-chip {
+  padding: 0 4px; border-radius: var(--lt-radius-xs); background: var(--lt-bg-selected);
+  color: var(--lt-accent-text-strong); font-weight: var(--lt-weight-medium); white-space: nowrap;
+}
+.lt-md .lt-mention[data-mine] { background: var(--lt-accent); color: var(--lt-text-on-accent); }
+.lt-md .lt-ref-chip:hover { text-decoration: none; background: var(--lt-bg-selected-hover); }
+.lt-md .lt-ref-icon { display: inline-block; vertical-align: -1px; margin-right: 2px; }
+
+/* Formulas: the TeX source until KaTeX arrives; inline at 1em, display centred. */
+.lt-md .lt-math:not([data-typeset]) { font-family: var(--lt-font-mono); font-size: 0.9em; color: var(--lt-text-2); }
+.lt-md .lt-math .katex { font-size: 1em; }
+.lt-md .lt-math-block { display: block; text-align: center; margin: var(--lt-space-1) 0; overflow-x: auto; overflow-y: hidden; }

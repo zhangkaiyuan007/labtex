@@ -1,0 +1,13 @@
+# AppArmor profile that lets bubblewrap create user namespaces on Ubuntu 23.10+ / 24.04, where
+# kernel.apparmor_restrict_unprivileged_userns = 1 (ARCH §10.0, R5; RUNBOOK §2.16). Not needed on Debian.
+#   install -m 0644 deploy/apparmor-bwrap /etc/apparmor.d/bwrap && apparmor_parser -r /etc/apparmor.d/bwrap
+# `labtex-worker selftest` detects the restriction and prints these two commands.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+
+  # Site-specific additions and overrides. See local/README for details.
+  include if exists <local/bwrap>
+}

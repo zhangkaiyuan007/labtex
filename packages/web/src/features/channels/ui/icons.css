@@ -1,0 +1,58 @@
+/* Channel squircles, paper document tiles, topic icons (DESIGN §1.4, §3.5, §4.1–4.3). */
+
+.lt-ch-avatar {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--lt-radius-squircle);
+  background: linear-gradient(var(--o-top), var(--o));
+  color: var(--lt-text-on-accent);
+  font-weight: var(--lt-weight-semibold);
+  line-height: 1;
+  user-select: none;
+}
+.lt-ch-avatar[data-size="20"] { width: 20px; height: 20px; font-size: 10px; }
+.lt-ch-avatar[data-size="24"] { width: 24px; height: 24px; font-size: 11px; }
+.lt-ch-avatar[data-size="28"] { width: 28px; height: 28px; font-size: 12px; }
+.lt-ch-avatar[data-size="32"] { width: 32px; height: 32px; font-size: 13px; }
+.lt-ch-avatar[data-size="40"] { width: 40px; height: 40px; font-size: 16px; }
+.lt-ch-avatar[data-size="64"] { width: 64px; height: 64px; font-size: 26px; }
+
+.lt-topic-icon {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  line-height: 1;
+}
+.lt-topic-icon > svg { grid-area: 1 / 1; }
+.lt-topic-icon[data-size="16"] { width: 16px; height: 16px; font-size: 8px; }
+.lt-topic-icon[data-size="20"] { width: 20px; height: 20px; font-size: 11px; }
+.lt-topic-icon[data-size="32"] { width: 32px; height: 32px; font-size: 16px; }
+.lt-topic-icon[data-kind="general"] { color: var(--lt-text-3); font-weight: var(--lt-weight-semibold); }
+.lt-topic-icon[data-kind="general"][data-size="20"] { font-size: 18px; }
+.lt-topic-icon[data-kind="general"][data-size="16"] { font-size: 14px; }
+.lt-topic-icon[data-kind="general"][data-size="32"] { font-size: 24px; }
+.lt-topic-glyph {
+  grid-area: 1 / 1;
+  margin-top: -2px;
+  color: var(--lt-text-on-accent);
+  font-weight: var(--lt-weight-semibold);
+}
+
+/* "Someone is editing": an 8px live dot with a 2px ring in the row's background (DESIGN §4.2, §2.2 ③). */
+.lt-live-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lt-live);
+}
+.lt-icon-wrap { position: relative; display: inline-flex; flex: none; }
+.lt-icon-wrap > .lt-live-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  box-shadow: 0 0 0 2px var(--lt-stack-bg, var(--lt-bg-sidebar));
+}

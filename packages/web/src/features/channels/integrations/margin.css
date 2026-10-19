@@ -1,0 +1,64 @@
+/* Page-margin "来自频道" strip (DESIGN §2.4, §2.5): 24 wide beside the text, a 16px bubble at each quoted
+   line; nothing while the file has no live quote. */
+
+.lt-quote-margin {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  box-sizing: border-box;
+  width: 0;
+  min-height: 100%;
+}
+.lt-quote-margin[data-active] {
+  width: var(--lt-review-mini-w);
+  border-left: 1px solid var(--lt-border-subtle);
+}
+.lt-quote-mark {
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: var(--lt-review-mini-w);
+  height: var(--lt-review-mini-w);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lt-radius-xs);
+  background: transparent;
+  color: var(--lt-accent-text);
+  cursor: pointer;
+}
+.lt-quote-mark:hover { background: var(--lt-bg-hover); }
+.lt-quote-mark:focus-visible { outline: 2px solid var(--lt-focus); outline-offset: -2px; }
+
+/* One strip, not two (DESIGN §2.4 页边"来自频道"标记, §2.5): while WP8's review column is collapsed to its own
+   24px strip, this host takes no width and its bubbles are drawn over that strip, at the x of the comment
+   icons (just inside its 1px left border). The review host is always the last item of the scroller (order 1),
+   so a zero-wide host here sits right at its left edge. With the review panel open, or without one, the
+   bubbles keep a strip of their own. */
+.cm-scroller:has(> .lt-review-host[data-state="strip"]) > .lt-quote-margin[data-active] {
+  z-index: 1;
+  width: 0;
+  border-left: 0;
+}
+.cm-scroller:has(> .lt-review-host[data-state="strip"]) > .lt-quote-margin .lt-quote-mark { left: 1px; }
+
+/* A row where that strip also shows a comment icon: the bubble becomes a badge in the bottom-left quarter
+   of the cell, on a surface disc, so the comment icon stays visible and clickable beside it (margin.ts
+   sets data-beside-comment). Left, not right: the right edge of the strip is where the SyncTeX capsule
+   on the splitter overlaps the editor. */
+.cm-scroller:has(> .lt-review-host[data-state="strip"]) > .lt-quote-margin .lt-quote-mark[data-beside-comment] {
+  left: 1px;
+  width: calc(var(--lt-review-mini-w) / 2);
+  height: calc(var(--lt-review-mini-w) / 2);
+  margin-top: calc(var(--lt-review-mini-w) / 2);
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-bg-surface);
+  box-shadow: 0 0 0 1px var(--lt-border-subtle);
+}
+.cm-scroller:has(> .lt-review-host[data-state="strip"]) > .lt-quote-margin .lt-quote-mark[data-beside-comment] svg {
+  width: 10px;
+  height: 10px;
+}
+.cm-scroller:has(> .lt-review-host[data-state="strip"]) > .lt-quote-margin .lt-quote-mark[data-beside-comment]:hover {
+  background: linear-gradient(var(--lt-bg-hover), var(--lt-bg-hover)), var(--lt-bg-surface);   /* the hover tint is translucent */
+}

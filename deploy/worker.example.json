@@ -1,0 +1,28 @@
+{
+  "workerId": "box1",
+  "listen": "127.0.0.1:3101",
+  "secretFile": "/etc/labtex/worker.secret",
+  "blobsDir": "/var/lib/labtex/blobs",
+  "buildsDir": "/var/lib/labtex/builds",
+  "workRoot": "/var/lib/labtex-work",
+  "cacheRoot": "/var/cache/labtex-worker",
+  "engine": "texlive",
+  "sandbox": "bwrap",
+  "limiter": "auto",
+  "slots": 0,
+  "maxWarmProjects": 64,
+  "maxProjectWorkMb": 1024,
+  "fmtCacheMaxMb": 2048,
+  "tz": "Asia/Shanghai",
+  "texlive": {
+    "root": "/usr/local/texlive/2026",
+    "bin": "/usr/local/texlive/2026/bin/x86_64-linux",
+    "latexmkrc": "/etc/labtex/latexmkrc",
+    "texmfVarSeed": "/var/cache/labtex-worker/texmf-var-seed",
+    "engineImpl": "texlive-2026"
+  },
+  "tectonic": {
+    "bin": "/usr/bin/tectonic",
+    "cacheDir": "/var/cache/labtex-worker/tectonic"
+  }
+}

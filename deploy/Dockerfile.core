@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1
+# labtex core in a container (ARCH §10.2). UNVERIFIED: the development machine has no docker; RUNBOOK
+# 附录 C lists the checks to run on a machine that has it. The recommended deployment is systemd (RUNBOOK 第 2 章).
+#
+#   docker compose -f deploy/compose.yaml build core        (the build context is the repository root)
+#
+# Stage 1 installs every dependency (Vite and its plugins are devDependencies of the root package), builds and
+# precompresses the web app, then drops the dev dependencies. Stage 2 is the runtime: Node 24 runs the
+# TypeScript sources directly (type stripping), as on a systemd host; git is for the history module.
+
+FROM node:24-bookworm-slim AS build
+WORKDIR /src
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/shared/package.json packages/shared/
+COPY packages/server/package.json packages/server/
+COPY packages/web/package.json packages/web/
+RUN npm ci --no-audit --no-fund
+COPY packages packages
+COPY scripts/precompress.mjs scripts/
+RUN npx vite build packages/web \
+ && node scripts/precompress.mjs packages/web/dist \
+ && npm prune --omit=dev --no-audit --no-fund
+
+FROM node:24-bookworm-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/labtex
+# node_modules/@labtex/* are relative symlinks into packages/: copied side by side they stay valid.
+COPY --from=build /src/package.json /src/package-lock.json ./
+COPY --from=build /src/node_modules node_modules
+COPY --from=build /src/packages packages
+# dataDir with the modes of ARCH §3.1, owned by the image's `node` user (uid 1000). A new named volume mounted
+# here starts as a copy of this directory, so blobs/ and builds/ exist (and keep their setgid bit) before the
+# worker mounts them.
+RUN install -d -o node -g node -m 0750 /var/lib/labtex \
+ && install -d -o node -g node -m 2750 /var/lib/labtex/blobs \
+ && install -d -o node -g node -m 2770 /var/lib/labtex/builds \
+ && install -d -o node -g node -m 0700 /var/lib/labtex/git /var/lib/labtex/git-home /var/lib/labtex/tmp \
+ && install -d -m 0755 /etc/labtex
+ENV NODE_ENV=production LABTEX_CONFIG=/etc/labtex/core.json
+USER node
+EXPOSE 3001
+# SIGTERM → stop taking compile jobs → flush documents → shutdown snapshots (20 s budget); compose waits 40 s.
+STOPSIGNAL SIGTERM
+CMD ["node", "packages/server/src/main.ts"]

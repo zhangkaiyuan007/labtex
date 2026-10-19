@@ -1,0 +1,8 @@
+/* ui/stall.tsx: in place of a spinner or skeleton whose data cannot arrive. */
+.lt-stall {
+  padding: var(--lt-space-6) var(--lt-space-4);
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  text-align: center;
+}

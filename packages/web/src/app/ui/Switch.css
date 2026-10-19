@@ -1,0 +1,30 @@
+/* Switch (DESIGN §4.0): 36 × 20, thumb 16 with a 2px inset. The off track uses the input border colour,
+   which meets the 3:1 non-text contrast in both themes (DESIGN §6.1). */
+.lt-switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  box-sizing: border-box;
+  width: 36px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-border-strong);
+  cursor: pointer;
+  transition: background-color var(--lt-dur-fast) var(--lt-ease-standard);
+}
+.lt-switch[aria-checked="true"] { background: var(--lt-accent); }
+.lt-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-text-on-accent);
+  box-shadow: var(--lt-shadow-1);
+  transition: transform var(--lt-dur-fast) var(--lt-ease-standard);
+}
+.lt-switch[aria-checked="true"] .lt-switch-thumb { transform: translateX(16px); }
+.lt-switch:disabled { opacity: .4; cursor: default; }

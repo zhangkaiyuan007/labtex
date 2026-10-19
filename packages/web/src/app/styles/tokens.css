@@ -1,0 +1,234 @@
+/* packages/web/src/app/styles/tokens.css — labtex 设计 token v0.1
+   组件只引用语义层和组件层；不要直接引用 --lt-grey-* / --lt-cobalt-*。 */
+
+:root {
+  color-scheme: light dark;
+
+  /* ── 原始层 ─────────────────────────────────────────────── */
+  --lt-grey-1: #0e0e10;  --lt-grey-2: #18181b;  --lt-grey-3: #1f1f23;  --lt-grey-4: #26262c;
+  --lt-grey-5: #323239;  --lt-grey-6: #3b3b44;  --lt-grey-7: #53535f;  --lt-grey-8: #848494;
+  --lt-grey-9: #adadb8;  --lt-grey-10: #c8c8d0; --lt-grey-11: #d3d3d9; --lt-grey-12: #dedee3;
+  --lt-grey-13: #e6e6ea; --lt-grey-14: #efeff1; --lt-grey-15: #f7f7f8;
+  --lt-cobalt-200: #a9c3fe; --lt-cobalt-300: #86a4f5; --lt-cobalt-500: #3f6beb;
+  --lt-cobalt-550: #3761e1; --lt-cobalt-600: #325bda; --lt-cobalt-700: #284cc3;
+
+  /* ── 背景 ───────────────────────────────────────────────── */
+  --lt-bg-app:            light-dark(#efeff1, #0e0e10);
+  --lt-bg-surface:        light-dark(#ffffff, #18181b);
+  --lt-bg-sidebar:        light-dark(#f7f7f8, #1f1f23);
+  --lt-bg-muted:          light-dark(#efeff1, #26262c);
+  --lt-bg-muted-strong:   light-dark(#dedee3, #3b3b44);
+  --lt-bg-float:          light-dark(#ffffff, #26262c);
+  --lt-bg-inverse:        light-dark(#26262c, #efeff1);
+  --lt-bg-hover:          light-dark(rgb(14 14 16 / .05), rgb(255 255 255 / .06));
+  --lt-bg-pressed:        light-dark(rgb(14 14 16 / .09), rgb(255 255 255 / .10));
+  --lt-bg-selected:       light-dark(rgb(63 107 235 / .10), rgb(63 107 235 / .20));
+  --lt-bg-selected-hover: light-dark(rgb(63 107 235 / .15), rgb(63 107 235 / .26));
+  --lt-bg-scrim:          light-dark(rgb(14 14 16 / .48), rgb(0 0 0 / .64));
+
+  /* ── 文字 ───────────────────────────────────────────────── */
+  --lt-text-1:         light-dark(#0e0e10, #efeff1);
+  --lt-text-2:         light-dark(#53535f, #adadb8);
+  --lt-text-3:         light-dark(#686874, #9393a1);
+  --lt-text-disabled:  light-dark(#adadb8, #53535f);
+  --lt-text-inverse:   light-dark(#efeff1, #0e0e10);
+  --lt-text-on-accent: #ffffff;
+
+  /* ── 边框 ───────────────────────────────────────────────── */
+  --lt-border-subtle: light-dark(#e6e6ea, #26262c);
+  --lt-border:        light-dark(#dedee3, #323239);
+  --lt-border-strong: light-dark(#848494, #71717f);
+  --lt-float-border:  light-dark(transparent, #323239);
+
+  /* ── 强调、在编辑、状态 ─────────────────────────────────── */
+  --lt-accent:              #3f6beb;
+  --lt-accent-hover:        #325bda;
+  --lt-accent-pressed:      #284cc3;
+  --lt-accent-text:         light-dark(#3761e1, #86a4f5);
+  --lt-accent-text-strong:  light-dark(#284cc3, #a9c3fe);
+  --lt-accent-text-inverse: light-dark(#86a4f5, #284cc3);   /* 用在 --lt-bg-inverse 上 */
+  --lt-focus:               light-dark(#3f6beb, #86a4f5);
+
+  --lt-live:        #eb0400;
+  --lt-live-text:   light-dark(#c41a16, #ff8280);
+  --lt-live-subtle: light-dark(rgb(235 4 0 / .08), rgb(255 130 128 / .12));
+
+  --lt-success:        light-dark(#18763a, #3fb950);
+  --lt-success-fill:   #1f7a3a;
+  --lt-success-subtle: light-dark(rgb(31 122 58 / .10), rgb(63 185 80 / .12));
+  --lt-warning:        light-dark(#8f5514, #d29922);
+  --lt-warning-fill:   #a35c00;
+  --lt-warning-subtle: light-dark(rgb(163 92 0 / .10), rgb(210 153 34 / .12));
+  --lt-danger:         light-dark(#b83a33, #ff7b72);
+  --lt-danger-fill:    #c8322b;
+  --lt-danger-subtle:  light-dark(rgb(200 50 43 / .10), rgb(255 123 114 / .12));
+  --lt-online:         light-dark(#1f7a3a, #3fb950);
+  --lt-spell:          light-dark(#c8322b, #ff7b72);   /* 拼写错词的波浪下划线（2.4） */
+
+  /* ── 气泡与 chip ───────────────────────────────────────── */
+  --lt-bubble-in:       light-dark(#ffffff, #26262c);
+  --lt-bubble-out:      light-dark(#e8edfd, #28396e);
+  --lt-bubble-out-meta: light-dark(#5c5c68, #b4bbd6);
+  --lt-bubble-out-link: light-dark(#284cc3, #a9c3fe);
+  --lt-chip-bg:         light-dark(#ffffff, #26262c);
+
+  /* ── 用户色（3.4）──────────────────────────────────────── */
+  --lt-user-0: light-dark(#bf3e34, #fe8576);   /* red    */
+  --lt-user-1: light-dark(#af5000, #f68c4d);   /* orange */
+  --lt-user-2: light-dark(#906301, #da9c2d);   /* amber  */
+  --lt-user-3: light-dark(#017d07, #59bd55);   /* green  */
+  --lt-user-4: light-dark(#04796d, #34baaa);   /* teal   */
+  --lt-user-5: light-dark(#216eb1, #6caded);   /* blue   */
+  --lt-user-6: light-dark(#6559d6, #9f9efe);   /* violet */
+  --lt-user-7: light-dark(#bd3b5d, #fc829a);   /* pink   */
+  --lt-user-on: light-dark(#ffffff, #0e0e10);
+
+  /* ── 物件色（3.5）：两套主题相同 ──────────────────────── */
+  --lt-obj-blue:   #2575da;  --lt-obj-blue-top:   #4391f9;
+  --lt-obj-orange: #cd4d04;  --lt-obj-orange-top: #ed6a31;
+  --lt-obj-violet: #b247c9;  --lt-obj-violet-top: #d065e7;
+  --lt-obj-green:  #018a03;  --lt-obj-green-top:  #34a630;
+  --lt-obj-rose:   #e3205a;  --lt-obj-rose-top:   #ff5176;
+  --lt-obj-grey:   #767676;  --lt-obj-grey-top:   #919191;
+
+  /* ── 批注、编译错误、跳转、diff、PDF ─────────────────── */
+  --lt-comment-hl:   light-dark(rgb(243 177 17 / .30), rgb(194 93 11 / .20));
+  --lt-comment-bar:  light-dark(#f3b111, #c25d0b);
+  --lt-error-line:   light-dark(rgb(200 50 43 / .14), rgb(255 123 114 / .16));
+  --lt-jump-hl:      light-dark(rgb(63 107 235 / .18), rgb(134 164 245 / .22));
+  --lt-jump-outline: light-dark(rgb(63 107 235 / .60), rgb(134 164 245 / .60));
+  --lt-diff-ins-bg:     light-dark(#effbf3, #1b3124);  --lt-diff-ins-gutter: light-dark(#dbf5e5, #22442f);
+  --lt-diff-ins-edit:   light-dark(#bde5cc, #305a40);  --lt-diff-ins-fg:     light-dark(#13532c, #ade1c1);
+  --lt-diff-del-bg:     light-dark(#fef1f2, #301d1f);  --lt-diff-del-gutter: light-dark(#fae0e4, #412528);
+  --lt-diff-del-edit:   light-dark(#f0bcc2, #5a3034);  --lt-diff-del-fg:     light-dark(#5f1c20, #f2b5bd);
+  --lt-pdf-canvas:      light-dark(#e6e6ea, #26262c);
+  --lt-splitter:        light-dark(#e6e6ea, #26262c);
+  --lt-splitter-grip:   light-dark(#adadb8, #53535f);
+  --lt-scrollbar:       light-dark(rgb(14 14 16 / .24), rgb(255 255 255 / .24));
+
+  /* ── 编辑器（3.6）──────────────────────────────────────── */
+  --lt-cm-bg:          light-dark(#ffffff, #18181b);
+  --lt-cm-fg:          light-dark(#0e0e10, #f8f8f2);
+  --lt-cm-gutter-bg:   light-dark(#f7f7f8, #18181b);
+  --lt-cm-gutter-fg:   light-dark(#686874, #9393a1);
+  --lt-cm-active-line: light-dark(rgb(14 14 16 / .05), rgb(255 255 255 / .05));
+  --lt-cm-selection:   light-dark(#b5d5ff, #44475a);
+  --lt-tok-control:    light-dark(#0000ff, #8be9fd);
+  --lt-tok-keyword:    light-dark(#0000ff, #ff79c6);
+  --lt-tok-literal:    light-dark(#833fba, #ff79c6);
+  --lt-tok-math:       light-dark(#036a07, #f1fa8c);
+  --lt-tok-comment:    light-dark(#3f7a5f, #8590bd);
+  --lt-tok-attr:       light-dark(#2b7787, #ffb86c);
+  --lt-tok-function:   light-dark(#0000a2, #50fa7b);
+  --lt-tok-operator:   light-dark(#5d6878, #ff79c6);
+
+  /* ── 字体（3.7：系统中文字体在前，Noto Sans SC 只是兜底）──────── */
+  --lt-font-ui: "Inter Variable", "Inter",
+                "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei",
+                "Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans SC", system-ui, sans-serif;
+  --lt-font-mono: "JetBrains Mono Variable", "JetBrains Mono", "Sarasa Mono SC", "Noto Sans Mono CJK SC",
+                  "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei",
+                  "Noto Sans CJK SC", "Noto Sans SC", ui-monospace, monospace;
+  --lt-fs-2xs: 11px;  --lt-lh-2xs: 16px;
+  --lt-fs-xs: 12px;   --lt-lh-xs: 16px;
+  --lt-fs-sm: 13px;   --lt-lh-sm: 18px;   --lt-lh-sm-multi: 20px;
+  --lt-fs-base: 14px; --lt-lh-base: 20px;
+  --lt-fs-msg: 15px;  --lt-lh-msg: 22px;
+  --lt-fs-md: 16px;   --lt-lh-md: 24px;
+  --lt-fs-lg: 18px;   --lt-lh-lg: 24px;
+  --lt-fs-xl: 20px;   --lt-lh-xl: 28px;
+  --lt-fs-2xl: 24px;  --lt-lh-2xl: 32px;
+  --lt-fs-editor: 14px; --lt-lh-editor: 1.6;
+  --lt-weight-regular: 400; --lt-weight-medium: 500; --lt-weight-semibold: 600;
+
+  /* ── 形状、间距、尺寸 ─────────────────────────────────── */
+  --lt-radius-xs: 4px;  --lt-radius-sm: 6px;  --lt-radius-md: 8px;  --lt-radius-lg: 12px;
+  --lt-radius-xl: 16px; --lt-radius-bubble: 15px; --lt-radius-bubble-tight: 6px;
+  --lt-radius-pill: 9999px; --lt-radius-squircle: 33.333%;
+  --lt-space-0-5: 2px; --lt-space-1: 4px; --lt-space-1-5: 6px; --lt-space-2: 8px;
+  --lt-space-2-5: 10px; --lt-space-3: 12px; --lt-space-4: 16px; --lt-space-5: 20px;
+  --lt-space-6: 24px; --lt-space-8: 32px; --lt-space-10: 40px; --lt-space-12: 48px; --lt-space-16: 64px;
+  --lt-control-xs: 24px; --lt-control-sm: 28px; --lt-control-md: 32px; --lt-control-lg: 40px;
+  --lt-header-h: 48px; --lt-toolbar-h: 40px; --lt-subbar-h: 36px; --lt-formatbar-h: 32px;
+  --lt-left-w: 320px; --lt-left-min: 280px; --lt-left-max: 420px; --lt-rail-w: 64px;
+  --lt-info-w: 360px; --lt-timeline-max: 760px; --lt-bubble-max: 480px; --lt-bubble-rich-max: 672px;
+  --lt-card-w: 384px; --lt-ws-rail-w: 40px; --lt-ws-panel-w: 240px; --lt-chat-w: 340px;
+  --lt-review-w: 230px; --lt-review-mini-w: 24px; --lt-splitter-w: 7px; --lt-splitter-h: 6px;
+
+  /* ── 阴影、层级 ────────────────────────────────────────── */
+  --lt-shadow-1: 0 1px 2px light-dark(rgb(14 14 16 / .12), rgb(0 0 0 / .50));
+  --lt-shadow-2: 0 4px 12px light-dark(rgb(14 14 16 / .12), rgb(0 0 0 / .60)),
+                 0 2px 4px  light-dark(rgb(14 14 16 / .08), rgb(0 0 0 / .40));
+  --lt-shadow-3: 0 12px 32px light-dark(rgb(14 14 16 / .16), rgb(0 0 0 / .70)),
+                 0 4px 8px   light-dark(rgb(14 14 16 / .10), rgb(0 0 0 / .40));
+  --lt-shadow-composer: 0 1px 8px 1px light-dark(rgb(14 14 16 / .10), transparent);
+  --lt-z-sticky: 10; --lt-z-editor-overlay: 20; --lt-z-drawer: 100; --lt-z-popover: 1000;
+  --lt-z-modal: 3000; --lt-z-toast: 3500; --lt-z-tooltip: 4000;
+
+  /* ── 动效 ───────────────────────────────────────────────── */
+  --lt-dur-instant: 100ms; --lt-dur-fast: 150ms; --lt-dur-base: 200ms; --lt-dur-layer: 300ms;
+  --lt-dur-highlight: 2000ms;
+  --lt-ease-standard: cubic-bezier(.25, 1, .5, 1);
+  --lt-ease-layer:    cubic-bezier(.33, 1, .68, 1);
+  --lt-ease-spring:   cubic-bezier(.34, 1.56, .64, 1);
+  --lt-ease-out: ease-out; --lt-ease-in: ease-in;
+  --lt-delay-tooltip: 400ms; --lt-delay-hovercard-open: 100ms; --lt-delay-hovercard-close: 500ms;
+  --lt-delay-hover-actions: 200ms; --lt-delay-addcomment: 120ms;
+
+  /* ── 非颜色的主题相关值（亮色默认）─────────────────────── */
+  --lt-user-sel-alpha: 22%;
+  --lt-user-recent-alpha: 10%;
+  --lt-obj-tint-alpha: 8%;
+}
+
+/* 强制主题 */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
+
+/* 非颜色 token 的暗色值：light-dark() 只接受颜色，所以这几个值仍按两种选择器各写一遍 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --lt-user-sel-alpha: 28%; --lt-user-recent-alpha: 16%; --lt-obj-tint-alpha: 18%;
+  }
+}
+:root[data-theme="dark"] {
+  --lt-user-sel-alpha: 28%; --lt-user-recent-alpha: 16%; --lt-obj-tint-alpha: 18%;
+}
+
+/* 减少动效 */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) { --lt-dur-fast: 0ms; --lt-dur-base: 0ms; --lt-dur-layer: 0ms; }
+}
+:root[data-motion="reduce"] { --lt-dur-fast: 0ms; --lt-dur-base: 0ms; --lt-dur-layer: 0ms; }
+
+/* 页面底色要显式设置 */
+html, body {
+  background: var(--lt-bg-app);
+  color: var(--lt-text-1);
+  font: var(--lt-fs-base) / var(--lt-lh-base) var(--lt-font-ui);
+  font-synthesis: none;
+}
+
+/* 用户色作用域：<span data-ucolor="3"> → var(--u) */
+[data-ucolor="0"] { --u: var(--lt-user-0); }  [data-ucolor="1"] { --u: var(--lt-user-1); }
+[data-ucolor="2"] { --u: var(--lt-user-2); }  [data-ucolor="3"] { --u: var(--lt-user-3); }
+[data-ucolor="4"] { --u: var(--lt-user-4); }  [data-ucolor="5"] { --u: var(--lt-user-5); }
+[data-ucolor="6"] { --u: var(--lt-user-6); }  [data-ucolor="7"] { --u: var(--lt-user-7); }
+
+/* 物件色作用域：<span data-ocolor="blue"> → var(--o) / var(--o-top) */
+[data-ocolor="blue"]   { --o: var(--lt-obj-blue);   --o-top: var(--lt-obj-blue-top); }
+[data-ocolor="orange"] { --o: var(--lt-obj-orange); --o-top: var(--lt-obj-orange-top); }
+[data-ocolor="violet"] { --o: var(--lt-obj-violet); --o-top: var(--lt-obj-violet-top); }
+[data-ocolor="green"]  { --o: var(--lt-obj-green);  --o-top: var(--lt-obj-green-top); }
+[data-ocolor="rose"]   { --o: var(--lt-obj-rose);   --o-top: var(--lt-obj-rose-top); }
+[data-ocolor="grey"]   { --o: var(--lt-obj-grey);   --o-top: var(--lt-obj-grey-top); }
+
+/* 浮层作用域（Twitch overlay 机制）：放在 PDF、编辑器正文上方的控件 */
+.lt-overlay {
+  --lt-bg-surface: rgb(14 14 16 / .80);
+  --lt-bg-hover: rgb(255 255 255 / .12);
+  --lt-text-1: #ffffff;
+  --lt-text-2: rgb(255 255 255 / .72);
+  --lt-border: rgb(255 255 255 / .22);
+  --lt-accent-text: #a9c3fe;
+}

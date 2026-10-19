@@ -1,0 +1,68 @@
+/* Menu (DESIGN §4.0). */
+.lt-menu {
+  min-width: max-content;
+  padding: var(--lt-space-1);
+}
+.lt-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  box-sizing: border-box;
+  height: var(--lt-control-md);
+  padding: 0 10px;
+  border-radius: var(--lt-radius-sm);
+  color: var(--lt-text-1);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+.lt-menu-item[data-active] { background: var(--lt-bg-hover); }
+.lt-menu-item:focus { outline: none; }                          /* data-active marks the item … */
+.lt-menu-item:focus-visible { outline: 2px solid var(--lt-focus); outline-offset: -2px; }   /* … and keyboard focus rings it */
+.lt-menu-item[data-danger] { color: var(--lt-danger); }
+.lt-menu-item[aria-disabled="true"] { opacity: .4; cursor: default; }
+.lt-menu-icon { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: none; color: var(--lt-text-2); }
+.lt-menu-item[data-danger] .lt-menu-icon { color: inherit; }
+.lt-menu-icon > svg { width: 16px; height: 16px; }
+.lt-menu-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.lt-menu-shortcut {
+  margin-left: var(--lt-space-4);
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  font-variant-numeric: tabular-nums;
+}
+.lt-menu-sep {
+  height: 1px;
+  margin: var(--lt-space-1) 0;
+  background: var(--lt-border-subtle);
+}
+/* Two-line items: label 13/18 500, description 12/16 --lt-text-3; the row grows past 32. */
+.lt-menu-item[data-described] {
+  align-items: flex-start;
+  height: auto;
+  min-height: var(--lt-control-md);
+  padding-top: var(--lt-space-1-5);
+  padding-bottom: var(--lt-space-1-5);
+  white-space: normal;
+}
+.lt-menu-item[data-described] .lt-menu-icon { margin-top: 1px; }
+.lt-menu-item[data-described] .lt-menu-text { display: flex; flex-direction: column; gap: var(--lt-space-0-5); }
+.lt-menu-title { font-weight: var(--lt-weight-medium); }
+.lt-menu-description {
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}
+.lt-menu-item[data-danger] .lt-menu-description { color: inherit; opacity: .8; }
+
+/* Group title inside a menu: the 11/16 600 "分组标题" style of DESIGN §3.7. */
+.lt-menu-label {
+  padding: var(--lt-space-1-5) 10px var(--lt-space-0-5);
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-2xs);
+  line-height: var(--lt-lh-2xs);
+  font-weight: var(--lt-weight-semibold);
+}

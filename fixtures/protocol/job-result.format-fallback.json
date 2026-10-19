@@ -1,0 +1,37 @@
+{
+  "protocol": 1,
+  "jobId": "mgqakot8-f4f4",
+  "status": "finished",
+  "reason": null,
+  "exitCode": 0,
+  "hasPdf": true,
+  "artifacts": [
+    "output.pdf",
+    "output.log",
+    "output.synctex.gz",
+    "output.aux"
+  ],
+  "coldStart": false,
+  "memoize": null,
+  "format": {
+    "state": "fallback",
+    "key": "a8d5e73c7fd6db1a84154a2bc2f64e892479c1b8e0676fac246faeced8e53b67",
+    "hint": null
+  },
+  "scan": {
+    "errors": 0,
+    "warnings": 2,
+    "passes": 1
+  },
+  "timings": {
+    "syncMs": 4,
+    "engineMs": 812,
+    "collectMs": 9,
+    "totalMs": 830,
+    "filesWritten": 1,
+    "cpuMs": 790,
+    "memPeakMb": 212
+  },
+  "stdoutTail": "This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2026)\nOutput written on output.pdf (3 pages, 48211 bytes).\n",
+  "error": null
+}

@@ -1,0 +1,18 @@
+/* RoleBadge (DESIGN §4.0). */
+.lt-role {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  box-sizing: border-box;
+  height: 20px;
+  padding: 0 var(--lt-space-1-5);
+  border-radius: var(--lt-radius-xs);
+  background: var(--lt-bg-muted);
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  font-weight: var(--lt-weight-medium);
+  white-space: nowrap;
+}
+.lt-role[data-size="lg"] { height: var(--lt-control-xs); padding: 0 var(--lt-space-2); }
+.lt-role-icon { width: 12px; height: 12px; flex: none; }

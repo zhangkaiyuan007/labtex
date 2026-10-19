@@ -1,0 +1,91 @@
+# labtex with Docker Compose (ARCH §10.2). UNVERIFIED: the development machine has no docker; RUNBOOK 附录 C
+# lists the checks to run on a machine that has it. The recommended deployment is systemd (RUNBOOK 第 2 章).
+#
+#   install -d -m 0755 /etc/labtex
+#   head -c 32 /dev/urandom | basenc --base64url > /etc/labtex/worker.secret
+#   chown root:1000 /etc/labtex/worker.secret && chmod 0640 /etc/labtex/worker.secret   # gid 1000 = core's group
+#   install -d -o 1000 -g 1000 -m 0700 /var/backups/labtex                                # core (uid 1000) writes backups
+#   sed -i 's|https://tex.lab.example|https://<your domain>|' deploy/docker/core.json
+#   docker compose -f deploy/compose.yaml up -d --build
+#
+# - Caddy stays on the host with deploy/Caddyfile (reverse_proxy 127.0.0.1:3001). Requests reach core from the
+#   compose network's gateway, 172.30.57.1, which deploy/docker/core.json lists in http.trustedProxies (§4.1);
+#   change both together if you change the subnet.
+# - The worker shares core's network namespace, so each reaches the other on 127.0.0.1 and port 3101 is never
+#   published. It sees only blobs/ (read-only) and builds/ of the data volume, never labtex.db or git/.
+# - bwrap creates user namespaces inside the worker container, which Docker's default seccomp and AppArmor
+#   profiles forbid; hence the security_opt below.
+# - The operations CLI runs inside core: docker compose -f deploy/compose.yaml exec core node packages/server/src/cli/main.ts doctor
+
+name: labtex
+
+services:
+  core:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.core
+    image: labtex-core:local
+    restart: unless-stopped
+    # core's SIGTERM path: stop compile intake → flush documents → shutdown snapshots (≤ 20 s).
+    stop_grace_period: 40s
+    ports:
+      - "127.0.0.1:3001:3001"
+    networks:
+      - labtex
+    volumes:
+      - data:/var/lib/labtex
+      - ./docker/core.json:/etc/labtex/core.json:ro
+      - /etc/labtex/worker.secret:/etc/labtex/worker.secret:ro
+      # `labtex backup /var/backups/labtex/<date>` writes here (RUNBOOK 附录 C).
+      - /var/backups/labtex:/var/backups/labtex
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.worker
+    image: labtex-worker:local
+    restart: unless-stopped
+    # SIGTERM: refuse new jobs, give running ones 30 s, then kill them.
+    stop_grace_period: 40s
+    network_mode: "service:core"
+    depends_on:
+      - core
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
+      # Only if selftest reports that bwrap cannot mount /proc (Docker masks parts of it):
+      # - systempaths=unconfined
+    tmpfs:
+      # The hot work directories (ARCH §6.7): an upper bound, not a reservation.
+      - /var/lib/labtex-work:size=8g,mode=0700,uid=1001,gid=1001
+    volumes:
+      # Subpaths of the data volume (Docker Engine ≥ 26, Compose ≥ 2.23): the worker cannot see labtex.db or git/.
+      - type: volume
+        source: data
+        target: /var/lib/labtex/blobs
+        read_only: true
+        volume:
+          subpath: blobs
+      - type: volume
+        source: data
+        target: /var/lib/labtex/builds
+        volume:
+          subpath: builds
+      - worker-cache:/var/cache/labtex-worker
+      - /etc/labtex/worker.secret:/etc/labtex/worker.secret:ro
+
+volumes:
+  data:
+  worker-cache:
+
+networks:
+  labtex:
+    ipam:
+      config:
+        - subnet: 172.30.57.0/24
+          gateway: 172.30.57.1

@@ -1,0 +1,43 @@
+{
+  "protocol": 1,
+  "jobId": "mgqakkq0-k9x0",
+  "status": "finished",
+  "reason": null,
+  "exitCode": 12,
+  "hasPdf": true,
+  "artifacts": [
+    "output.pdf",
+    "output.log",
+    "output.synctex.gz",
+    "output.blg",
+    "output.aux",
+    "output.bbl"
+  ],
+  "coldStart": true,
+  "memoize": {
+    "injected": true,
+    "extracted": 2,
+    "error": null
+  },
+  "format": {
+    "state": "disabled",
+    "key": null,
+    "hint": "policy_off"
+  },
+  "scan": {
+    "errors": 3,
+    "warnings": 5,
+    "passes": 4
+  },
+  "timings": {
+    "syncMs": 31,
+    "engineMs": 9120,
+    "collectMs": 44,
+    "totalMs": 9195,
+    "filesWritten": 4,
+    "cpuMs": null,
+    "memPeakMb": null
+  },
+  "stdoutTail": "Latexmk: Errors, so I did not complete making targets\n",
+  "error": null
+}

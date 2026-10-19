@@ -1,0 +1,606 @@
+/* Comments (DESIGN §2.5, §4.10): the highlight in the text, the floating selection bar, the review column in
+   the editor's scrollDOM (open 230 / strip 24), comment cards, the resolved popover, the rail list and the
+   promote dialog. Colours, sizes and durations only from --lt-* tokens (ARCH §2.2 rule 9); the few literal
+   numbers are DESIGN values that have no token (222 card width = 230 − 8, 130 name width, 50 ms fade). */
+
+/* ── highlight in the text (§2.5 正文里的高亮) ─────────────────────────────────── */
+/* --lt-half-leading is (line height − font size) / 2, written on the editor element by the extension, so
+   the colour fills the whole line. The active range gets the same colour a second time (≈ .51 in light). */
+.lt-comment-hl {
+  background-color: var(--lt-comment-hl);
+  padding: var(--lt-half-leading, 0px) 0;
+}
+.lt-comment-hl[data-active] {
+  background-image: linear-gradient(var(--lt-comment-hl), var(--lt-comment-hl));
+}
+
+/* ── floating bar (§2.5 加批注的浮层) ──────────────────────────────────────────── */
+.lt-addcomment {
+  position: absolute;
+  z-index: var(--lt-z-editor-overlay);
+  display: flex;
+  gap: var(--lt-space-1);
+  padding: var(--lt-space-1);
+  border: 1px solid var(--lt-float-border);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-bg-float);
+  box-shadow: var(--lt-shadow-2);
+  font: var(--lt-fs-sm) / var(--lt-lh-sm) var(--lt-font-ui);
+  white-space: nowrap;
+  animation: lt-addcomment-in min(50ms, var(--lt-dur-fast)) var(--lt-ease-out);
+}
+.lt-addcomment[hidden] { display: none; }
+@keyframes lt-addcomment-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.lt-addcomment-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  height: var(--lt-control-sm);
+  padding: 0 var(--lt-space-2);
+  border: 0;
+  border-radius: var(--lt-radius-sm);
+  background: transparent;
+  color: var(--lt-text-1);
+  font: inherit;
+  cursor: pointer;
+}
+.lt-addcomment-btn:hover { background: var(--lt-bg-hover); }
+.lt-addcomment-btn:active { background: var(--lt-bg-pressed); }
+.lt-addcomment-btn:focus-visible { outline: 2px solid var(--lt-focus); outline-offset: -2px; }
+.lt-addcomment-btn svg { flex: none; color: var(--lt-text-2); }
+
+/* ── the review column host in the scrollDOM (§2.5 布局) ───────────────────────── */
+/* A flex item after .cm-content: as tall as the content, scrolling with it. `order` keeps it the rightmost
+   item whichever extension mounted first, so another feature's margin strip (WP2's "来自频道" markers) sits
+   between the text and the column. */
+.lt-review-host {
+  position: relative;
+  order: 1;
+  flex: none;
+  align-self: stretch;
+  box-sizing: border-box;
+  width: 0;
+  min-height: 100%;
+  font: var(--lt-fs-sm) / var(--lt-lh-sm-multi) var(--lt-font-ui);
+  color: var(--lt-text-1);
+  white-space: normal;
+  cursor: default;
+}
+.lt-review-host[data-state="open"] {
+  width: var(--lt-review-w);
+  border-left: 1px solid var(--lt-border-subtle);
+  background: var(--lt-bg-sidebar);
+}
+.lt-review-host[data-state="strip"] {
+  width: var(--lt-review-mini-w);
+  border-left: 1px solid var(--lt-border-subtle);
+}
+
+/* ── open panel ────────────────────────────────────────────────────────────────── */
+/* As tall as the host, so the sticky header has the whole column to stick in. */
+.lt-review { height: 100%; }
+.lt-review-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1-5);
+  height: var(--lt-subbar-h);
+  padding: 0 var(--lt-space-1) 0 var(--lt-space-2);
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--lt-border-subtle);
+  background: var(--lt-bg-sidebar);
+}
+.lt-review-title {
+  flex: none;
+  margin: 0 auto 0 0;
+  white-space: nowrap;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-review-empty {
+  margin: 0;
+  padding: var(--lt-space-2);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+}
+
+/* 230 wide: the segments of [本文件|全部] get the narrower padding of the panel's other controls. */
+.lt-review-header .lt-segment { padding: 0 var(--lt-space-1-5); }
+
+/* The detached group sits in the flow under the header; the positioned cards start below it. */
+.lt-review-detached {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-1);
+  padding-bottom: var(--lt-space-2);
+  border-bottom: 1px solid var(--lt-border-subtle);
+}
+.lt-review-group {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--lt-control-sm);
+  padding: 0 var(--lt-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--lt-text-2);
+  font: inherit;
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  font-weight: var(--lt-weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+.lt-review-group:hover { background: var(--lt-bg-hover); }
+.lt-review-group:focus-visible { outline: 2px solid var(--lt-focus); outline-offset: -2px; }
+
+/* Positioned cards: absolutely placed at the height of their anchor (§2.5 卡片排布). */
+.lt-review-cards {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+}
+
+/* ── strip (panel closed, §2.5 布局) ───────────────────────────────────────────── */
+.lt-review-strip {
+  position: absolute;
+  inset: 0;
+}
+.lt-review-strip-icon {
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: var(--lt-review-mini-w);
+  height: var(--lt-review-mini-w);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lt-radius-xs);
+  background: transparent;
+  color: var(--lt-text-2);
+  cursor: pointer;
+  visibility: hidden;
+}
+.lt-review-strip-icon[data-placed] { visibility: visible; }
+.lt-review-strip-icon:hover { background: var(--lt-bg-hover); color: var(--lt-text-1); }
+.lt-review-strip-icon:focus-visible { outline: 2px solid var(--lt-focus); outline-offset: -2px; }
+.lt-review-preview {
+  margin: 0;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+
+/* ── comment card (§4.10) ─────────────────────────────────────────────────────── */
+.lt-comment-card {
+  position: relative;
+  box-sizing: border-box;
+  width: calc(var(--lt-review-w) - var(--lt-space-2));
+  margin-left: var(--lt-space-1);
+  padding: var(--lt-space-2);
+  border: 1px solid var(--lt-border);
+  border-radius: var(--lt-radius-sm);
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+  transition: box-shadow var(--lt-dur-fast) var(--lt-ease-standard), transform var(--lt-dur-fast) var(--lt-ease-standard);
+}
+.lt-comment-card[data-positioned] {
+  position: absolute;
+  left: 0;
+  visibility: hidden;
+}
+.lt-comment-card[data-positioned][data-placed] {
+  visibility: visible;
+  transition: top var(--lt-dur-layer) var(--lt-ease-standard), box-shadow var(--lt-dur-fast) var(--lt-ease-standard),
+    transform var(--lt-dur-fast) var(--lt-ease-standard);
+}
+.lt-comment-card:hover { box-shadow: var(--lt-shadow-1); }
+.lt-comment-card[data-active] {
+  z-index: 1;
+  border-color: var(--lt-accent);
+  box-shadow: var(--lt-shadow-2);
+  transform: translateX(calc(-1 * var(--lt-space-0-5)));
+}
+.lt-comment-card:focus-within { z-index: 2; }
+.lt-comment-card[data-busy] {
+  opacity: .5;
+  pointer-events: none;
+}
+.lt-comment-card[data-variant="detached"] { border: 1px dashed var(--lt-border-strong); }
+
+.lt-comment-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--lt-space-2);
+}
+.lt-comment-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--lt-space-1);
+  min-width: 0;
+}
+.lt-comment-name {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--u, var(--lt-text-1));
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-comment-head[data-small] .lt-comment-name {
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}
+.lt-comment-tag {
+  padding: 0 var(--lt-space-1);
+  border-radius: var(--lt-radius-xs);
+  background: var(--lt-bg-muted);
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-2xs);
+  line-height: var(--lt-lh-2xs);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-comment-time {
+  flex-basis: 100%;
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}
+.lt-comment-head[data-small] .lt-comment-time { flex-basis: auto; }
+.lt-comment-actions {
+  display: flex;
+  gap: var(--lt-space-1-5);
+}
+.lt-comment-body {
+  margin-top: var(--lt-space-1);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lt-comment-expand {
+  display: block;
+  margin-top: var(--lt-space-0-5);
+}
+
+.lt-comment-reply {
+  margin-top: var(--lt-space-2);
+  padding-left: var(--lt-space-2);
+  border-left: 2px solid var(--lt-comment-bar);
+}
+.lt-comment-reply-more { opacity: 0; }
+.lt-comment-reply:hover .lt-comment-reply-more,
+.lt-comment-reply-more:focus-visible,
+.lt-comment-reply-more[aria-expanded="true"] { opacity: 1; }
+
+.lt-comment-textbtn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lt-accent-text);
+  font: inherit;
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  text-decoration: none;
+  cursor: pointer;
+}
+.lt-comment-textbtn:hover { text-decoration: underline; }
+.lt-comment-textbtn:focus-visible { outline: 2px solid var(--lt-focus); outline-offset: 1px; border-radius: var(--lt-radius-xs); }
+
+.lt-comment-detached { margin-top: var(--lt-space-1); }
+.lt-comment-detached-actions {
+  display: flex;
+  gap: var(--lt-space-3);
+  margin-top: var(--lt-space-1);
+}
+/* The quoted original of a detached card and of the resolved list (§2.5): mono 12/16, at most two lines. */
+.lt-comment-quote {
+  padding: var(--lt-space-1) var(--lt-space-2);
+  border-radius: var(--lt-radius-xs);
+  background: var(--lt-bg-muted);
+  color: var(--lt-text-2);
+  font: var(--lt-fs-xs) / var(--lt-lh-xs) var(--lt-font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.lt-comment-promoted {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  margin-top: var(--lt-space-2);
+  color: var(--lt-accent-text);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  text-decoration: none;
+}
+.lt-comment-promoted:hover { text-decoration: underline; }
+
+.lt-comment-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--lt-space-2);
+  margin-top: var(--lt-space-2);
+}
+.lt-comment-edit { margin-top: var(--lt-space-1); }
+
+/* ── reply box (§4.10 回复框) and @ completion (§4.9) ───────────────────────────── */
+.lt-reply {
+  position: relative;
+  margin-top: var(--lt-space-2);
+}
+.lt-comment-card[data-variant="draft"] .lt-reply { margin-top: 0; }
+/* A draft whose text was deleted: dashed like a detached card (§2.5 游离), still the active card, with a line
+   saying what happened. */
+.lt-comment-card[data-variant="draft"][data-collapsed] { border-style: dashed; }
+.lt-comment-draft-lost {
+  margin: 0 0 var(--lt-space-2);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-2);
+}
+.lt-reply-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--lt-control-md);
+  max-height: calc(var(--lt-lh-sm-multi) * 8);
+  padding: 5px var(--lt-space-2);
+  border: 1px solid var(--lt-border-strong);
+  border-radius: var(--lt-radius-sm);
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+  font: var(--lt-fs-sm) / var(--lt-lh-sm-multi) var(--lt-font-ui);
+  resize: none;
+  field-sizing: content;
+}
+.lt-reply-input::placeholder { color: var(--lt-text-3); }
+.lt-reply-input:focus-visible { outline: 2px solid var(--lt-focus); outline-offset: -1px; }
+.lt-reply-input:disabled { color: var(--lt-text-disabled); }
+.lt-reply-suggest {
+  position: absolute;
+  top: calc(100% + var(--lt-space-1));
+  left: 0;
+  right: 0;
+  z-index: 3;
+  margin: 0;
+  padding: var(--lt-space-1) 0;
+  list-style: none;
+  border: 1px solid var(--lt-float-border);
+  border-radius: var(--lt-radius-md);
+  background: var(--lt-bg-float);
+  box-shadow: var(--lt-shadow-2);
+}
+.lt-reply-suggest li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--lt-space-2);
+  align-items: center;
+  height: var(--lt-control-lg);
+  padding: 0 var(--lt-space-2);
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.lt-reply-suggest li > :first-child { grid-row: 1 / 3; }
+.lt-reply-suggest li[data-active] { background: var(--lt-bg-selected); }
+.lt-reply-suggest-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+}
+.lt-reply-suggest-user {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}
+
+/* ── resolved list (§2.5 已解决列表) ───────────────────────────────────────────── */
+.lt-resolved {
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+}
+.lt-resolved-empty {
+  margin: 0;
+  padding: var(--lt-space-2);
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}
+.lt-resolved-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-1);
+  margin: 0;
+  padding: var(--lt-space-1);
+  list-style: none;
+}
+.lt-resolved-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-1);
+  padding: var(--lt-space-2);
+  border: 1px solid var(--lt-border-subtle);
+  border-radius: var(--lt-radius-sm);
+  background: var(--lt-bg-surface);
+}
+.lt-resolved-item[data-active] { border-color: var(--lt-accent); }
+.lt-resolved-head {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+}
+.lt-resolved-from {
+  margin-right: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}
+.lt-resolved-from b { font-weight: var(--lt-weight-semibold); }
+.lt-resolved-message .lt-comment-name { margin-right: var(--lt-space-1); }
+.lt-resolved-message .lt-comment-body { margin-top: 0; }
+.lt-resolved-by {
+  margin: 0;
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}
+.lt-resolved-by b { font-weight: var(--lt-weight-semibold); color: var(--lt-text-1); }
+
+/* ── paper-wide lists: the column's "全部" and the rail panel ─────────────────────── */
+.lt-thread-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lt-thread-list-group {
+  margin: 0;
+  padding: var(--lt-space-2) var(--lt-space-2) var(--lt-space-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-thread-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-0-5);
+  width: 100%;
+  padding: var(--lt-space-1-5) var(--lt-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--lt-text-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lt-thread-row:hover { background: var(--lt-bg-hover); }
+.lt-thread-row[data-active] { background: var(--lt-bg-selected); }
+.lt-thread-row:focus-visible { outline: 2px solid var(--lt-focus); outline-offset: -2px; }
+.lt-thread-row-head {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1-5);
+  min-width: 0;
+}
+.lt-thread-row-head .lt-comment-time { flex-basis: auto; margin-left: auto; }
+.lt-thread-row-text {
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.lt-thread-row-replies {
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}
+
+/* Rail panel (ReviewPanel): a 36 header like every second-level bar, then the list. */
+.lt-review-list {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--lt-bg-sidebar);
+  color: var(--lt-text-1);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+}
+.lt-review-list-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--lt-space-1-5);
+  height: var(--lt-subbar-h);
+  padding: 0 var(--lt-space-1) 0 var(--lt-space-3);
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--lt-border-subtle);
+}
+.lt-review-list-header .lt-review-title { margin: 0; }
+.lt-review-list-spacer { flex: 1; }
+.lt-review-list-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ── promote dialog (§2.5 提升到频道) ─────────────────────────────────────────── */
+.lt-promote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-2);
+}
+.lt-promote-label {
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-promote-topic {
+  justify-content: space-between;
+  width: 100%;
+}
+.lt-promote-topic > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Resolving folds the card away (§2.5 解决: 200 ms); it leaves the list when the request is done. */
+.lt-comment-card[data-leaving] {
+  transform-origin: top;
+  pointer-events: none;
+  animation: lt-comment-leave var(--lt-dur-base) var(--lt-ease-standard) forwards;
+}
+@keyframes lt-comment-leave {
+  to { opacity: 0; transform: scaleY(0); }
+}
+.lt-resolved-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lt-space-1);
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}
+.lt-resolved-confirm > span { flex: 1 1 100%; }

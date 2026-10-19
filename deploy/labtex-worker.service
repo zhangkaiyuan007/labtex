@@ -1,0 +1,39 @@
+# labtex compile worker (ARCH §6, §10.1). Listens on 127.0.0.1:3101 only; core is its only client.
+# Install: deploy/RUNBOOK.md §2.9 — install -m 0644 deploy/labtex-worker.service /etc/systemd/system/
+# systemd has no end-of-line comments (a "#" after a value becomes part of it), so every note has its own line.
+
+[Unit]
+Description=labtex compile worker
+After=network-online.target local-fs.target
+
+[Service]
+User=labtex-worker
+Group=labtex-worker
+# The labtex group gives read access to blobs/ (2750) and write access to builds/ (2770), nothing else (§3.1).
+SupplementaryGroups=labtex
+UMask=0007
+# The worker manages its own cgroup subtree (cpu, memory, pids) for the compile jobs: limiter "cgroup".
+Delegate=yes
+# Refuses to start (and says how to fix it) when the sandbox, the limiter, the TeX installation or the
+# directory permissions are not right; never falls back to running without a sandbox.
+ExecStartPre=/opt/labtex/bin/labtex-worker selftest --config /etc/labtex/worker.json
+ExecStart=/opt/labtex/bin/labtex-worker serve --config /etc/labtex/worker.json
+Restart=always
+RestartSec=2
+# SIGTERM: refuse new jobs, give running jobs 30 s, then cgroup.kill.
+TimeoutStopSec=40
+# The directories the worker writes besides builds/ (no ProtectSystem here: the effect on bwrap's overlays is
+# unverified, so the list documents the intended write set rather than enforcing it).
+ReadWritePaths=/var/lib/labtex-work /var/cache/labtex-worker
+# A second line of defence besides the file modes: in the worker's mount namespace the data directory is an
+# empty read-only tmpfs with only blobs/ (read-only) and builds/ bound back in, so even after a sandbox escape
+# labtex.db (and its -wal / -shm, whenever SQLite creates them), git/, git-home/ and tmp/ do not exist for it.
+# Per-file InaccessiblePaths= cannot do this: a path missing when the unit starts (the database on a fresh
+# install, -wal / -shm after a clean core shutdown) is skipped and never masked later.
+TemporaryFileSystem=/var/lib/labtex:ro
+BindReadOnlyPaths=/var/lib/labtex/blobs
+BindPaths=/var/lib/labtex/builds
+# Do not add RestrictNamespaces=yes or PrivateUsers=yes: bwrap creates user namespaces.
+
+[Install]
+WantedBy=multi-user.target

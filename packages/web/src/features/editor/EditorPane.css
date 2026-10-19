@@ -1,0 +1,345 @@
+/* EditorPane (DESIGN §2.4 编辑器窗格, 远程光标, 拼写检查, 跟随提示条; §3.4 用户色; §3.10 跳转高亮).
+   Only --lt-* tokens and the scoped --u (ARCH §2.2 rule 9, §8.11). */
+
+.lt-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--lt-cm-bg);
+}
+
+/* EditorPrefs.editorTheme = 'light': the editor area always uses the light values (ARCH §8.5). Colours follow
+   color-scheme through light-dark(); the two non-colour theme values are the light ones of tokens.css. */
+.lt-editor[data-editor-theme="light"] .lt-editor-body {
+  color-scheme: light;
+  --lt-user-sel-alpha: 22%;
+  --lt-user-recent-alpha: 10%;
+}
+
+/* ── File tabs (36) ────────────────────────────────────────────────────────────── */
+
+/* The tab row: the tabs, and at its end the read-only chip of a commenter / viewer / archived paper. */
+.lt-editor-tabrow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: var(--lt-subbar-h);
+  background: var(--lt-bg-sidebar);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  min-width: 0;
+}
+
+.lt-editor-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  align-self: stretch;
+  padding: 0 var(--lt-space-1);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.lt-editor-readonly {
+  flex: none;
+  max-width: 50%;
+  margin: 0 var(--lt-space-2);
+  padding: 0 var(--lt-space-2);
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-bg-muted);
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-control-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lt-editor-tab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1-5);
+  max-width: 200px;
+  height: calc(var(--lt-subbar-h) - var(--lt-space-1));
+  padding: 0 var(--lt-space-2) 0 var(--lt-space-3);
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-radius: var(--lt-radius-md) var(--lt-radius-md) 0 0;
+  background: var(--lt-bg-sidebar);
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  cursor: pointer;
+  user-select: none;
+}
+.lt-editor-tab:hover { color: var(--lt-text-1); }
+.lt-editor-tab[data-selected] {
+  background: var(--lt-bg-surface);
+  border-color: var(--lt-border-subtle);
+  border-bottom-color: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+}
+.lt-editor-tab:focus-visible { outline-offset: -2px; }
+
+.lt-editor-tab-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lt-editor-tab-sync {
+  display: inline-flex;
+  color: var(--lt-text-3);
+}
+.lt-editor-tab-sync > svg { animation: lt-editor-spin 1.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .lt-editor-tab-sync > svg { animation: none; }
+}
+:root[data-motion="reduce"] .lt-editor-tab-sync > svg { animation: none; }
+@keyframes lt-editor-spin { to { transform: rotate(360deg); } }
+
+.lt-editor-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lt-radius-xs);
+  background: transparent;
+  color: var(--lt-text-3);
+  cursor: pointer;
+  visibility: hidden;
+}
+.lt-editor-tab:hover .lt-editor-tab-close,
+.lt-editor-tab[data-selected] .lt-editor-tab-close { visibility: visible; }
+.lt-editor-tab-close:hover { background: var(--lt-bg-hover); color: var(--lt-text-1); }
+
+/* ── Format toolbar (32) ───────────────────────────────────────────────────────── */
+
+.lt-editor-format {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--lt-formatbar-h);
+  padding: 0 var(--lt-space-2);
+  background: var(--lt-bg-surface);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  overflow: hidden;
+}
+.lt-editor-fmt-group {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.lt-editor-fmt-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 var(--lt-space-1);
+  background: var(--lt-border);
+}
+.lt-editor-fmt-text .lt-iconbtn-icon:empty { display: none; }
+.lt-editor-fmt-more { margin-inline-start: auto; }
+
+/* ── CodeMirror area ───────────────────────────────────────────────────────────── */
+
+.lt-editor-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  background: var(--lt-cm-bg);
+}
+.lt-editor-host {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.lt-editor-host > .cm-editor { height: 100%; }
+/* The caret shows where the focus is (DESIGN §6.2); CodeMirror's dotted outline is not wanted. */
+.lt-editor-host > .cm-editor.cm-focused { outline: none; }
+
+.lt-editor-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--lt-space-6);
+  background: var(--lt-cm-bg);
+  color: var(--lt-text-3);
+}
+.lt-editor-empty > p { margin: 0; }
+
+/* A file deleted while on screen (who deleted it, and what can be done). */
+.lt-editor-gone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lt-space-2);
+  max-width: 420px;
+  text-align: center;
+  outline-offset: 4px;
+}
+.lt-editor-gone-title {
+  margin: 0;
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+  font-weight: var(--lt-weight-semibold);
+  color: var(--lt-text-1);
+}
+.lt-editor-gone-text {
+  margin: 0;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  color: var(--lt-text-2);
+}
+.lt-editor-gone-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--lt-space-2);
+  margin-top: var(--lt-space-1);
+}
+.lt-editor-empty > .lt-skeleton { width: min(480px, 100%); }
+
+/* ── Remote carets, selections, name tags (DESIGN §2.4 远程光标) ──────────────── */
+
+.lt-remote-selections .cm-ySelection {
+  background-color: color-mix(in srgb, var(--u) var(--lt-user-sel-alpha), transparent);
+}
+.cm-ySelection.lt-uc-0 { --u: var(--lt-user-0); }  .cm-ySelection.lt-uc-1 { --u: var(--lt-user-1); }
+.cm-ySelection.lt-uc-2 { --u: var(--lt-user-2); }  .cm-ySelection.lt-uc-3 { --u: var(--lt-user-3); }
+.cm-ySelection.lt-uc-4 { --u: var(--lt-user-4); }  .cm-ySelection.lt-uc-5 { --u: var(--lt-user-5); }
+.cm-ySelection.lt-uc-6 { --u: var(--lt-user-6); }  .cm-ySelection.lt-uc-7 { --u: var(--lt-user-7); }
+
+.cm-ySelectionLayer { pointer-events: none; }
+
+.cm-ySelectionCaret {
+  position: absolute;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--u);
+}
+/* Same colour as someone who was in the file earlier: dashed (DESIGN §2.4). */
+.cm-ySelectionCaret[data-dashed] {
+  background: repeating-linear-gradient(to bottom, var(--u) 0 3px, transparent 3px 6px);
+}
+.cm-ySelectionCaretDot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  background: var(--u);
+}
+.cm-ySelectionInfo {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  padding: 1px 5px;
+  border-radius: 4px 4px 4px 0;
+  background: var(--u);
+  color: var(--lt-user-on);
+  font: var(--lt-weight-semibold) var(--lt-fs-2xs) / var(--lt-lh-2xs) var(--lt-font-ui);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--lt-dur-fast) var(--lt-ease-out);
+}
+/* On the first line there is no room above: the tag goes below the caret. */
+.cm-ySelectionCaret[data-below] > .cm-ySelectionInfo {
+  top: 100%;
+  bottom: auto;
+  border-radius: 0 4px 4px 4px;
+}
+.cm-ySelectionCaret[data-label] > .cm-ySelectionInfo { opacity: 1; }
+
+/* ── Other people's recent insertions: colour × --lt-user-recent-alpha × tier ───── */
+
+.lt-recent { background-color: color-mix(in srgb, var(--u) var(--lt-user-recent-alpha), transparent); }
+.lt-recent[data-tier="2"] { background-color: color-mix(in srgb, var(--u) calc(var(--lt-user-recent-alpha) * .66), transparent); }
+.lt-recent[data-tier="3"] { background-color: color-mix(in srgb, var(--u) calc(var(--lt-user-recent-alpha) * .33), transparent); }
+
+/* ── Spelling (DESIGN §2.4 拼写检查) ────────────────────────────────────────────── */
+
+.lt-spell-error {
+  text-decoration: underline wavy var(--lt-spell);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.lt-spell-first { font-weight: var(--lt-weight-semibold); }
+
+/* ── Jump highlight (DESIGN §3.10: held for 60 %, faded over 40 % of --lt-dur-highlight) ── */
+
+.lt-jump-flash { animation: lt-editor-jump var(--lt-dur-highlight) linear forwards; }
+.lt-jump-outline { outline: 1px solid var(--lt-jump-outline); }
+@keyframes lt-editor-jump {
+  0%, 60% { background-color: var(--lt-jump-hl); }
+  100% { background-color: transparent; }
+}
+/* Reduced motion: shown for the whole time, then removed (by jump.ts), no fade. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .lt-jump-flash { animation: none; background-color: var(--lt-jump-hl); }
+}
+:root[data-motion="reduce"] .lt-jump-flash { animation: none; background-color: var(--lt-jump-hl); }
+
+/* ── Follow banner (DESIGN §2.4 跟随提示条; .lt-overlay scope) ──────────────────── */
+
+.lt-follow-banner {
+  position: absolute;
+  top: var(--lt-space-3);
+  left: 50%;
+  z-index: var(--lt-z-editor-overlay);
+  transform: translateX(-50%);
+  max-width: calc(100% - var(--lt-space-8));
+  pointer-events: none;
+}
+.lt-follow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  max-width: 100%;
+  height: 32px;
+  padding: 0 var(--lt-space-3) 0 var(--lt-space-1-5);
+  border: 1px solid var(--lt-border);
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+  font: var(--lt-weight-medium) var(--lt-fs-sm) / var(--lt-lh-sm) var(--lt-font-ui);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+button.lt-follow-pill { cursor: pointer; }
+button.lt-follow-pill:hover { background-image: linear-gradient(var(--lt-bg-hover), var(--lt-bg-hover)); }
+.lt-follow-text { overflow: hidden; text-overflow: ellipsis; }
+.lt-follow-esc {
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+}
+
+/* ── Word count dialog ─────────────────────────────────────────────────────────── */
+
+.lt-wordcount-file {
+  margin: 0 0 var(--lt-space-3);
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+  overflow-wrap: anywhere;
+}
+.lt-wordcount {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--lt-space-2) var(--lt-space-4);
+  margin: 0;
+}
+.lt-wordcount dt { color: var(--lt-text-2); }
+.lt-wordcount dd { margin: 0; text-align: end; font-weight: var(--lt-weight-semibold); }

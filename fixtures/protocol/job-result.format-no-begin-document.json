@@ -1,0 +1,34 @@
+{
+  "protocol": 1,
+  "jobId": "mgqakx1k-nb01",
+  "status": "finished",
+  "reason": null,
+  "exitCode": 1,
+  "hasPdf": false,
+  "artifacts": [
+    "output.log"
+  ],
+  "coldStart": false,
+  "memoize": null,
+  "format": {
+    "state": "disabled",
+    "key": null,
+    "hint": "no_begin_document"
+  },
+  "scan": {
+    "errors": 1,
+    "warnings": 0,
+    "passes": 1
+  },
+  "timings": {
+    "syncMs": 3,
+    "engineMs": 240,
+    "collectMs": 2,
+    "totalMs": 246,
+    "filesWritten": 0,
+    "cpuMs": 231,
+    "memPeakMb": 96
+  },
+  "stdoutTail": "This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2026)\n! LaTeX Error: Missing \\begin{document}.\nNo pages of output.\n",
+  "error": null
+}

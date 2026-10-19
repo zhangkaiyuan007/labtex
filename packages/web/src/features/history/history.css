@@ -1,0 +1,398 @@
+/* History page (DESIGN §2.7). Sizes from the wireframe: top bar 40, files 240, snapshots 320, dirty entry
+   56, day header 28, snapshot entry 72, action bar 52. Colours only from --lt-* tokens. */
+
+.lt-history {
+  display: grid;
+  grid-template-rows: var(--lt-toolbar-h) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  background: var(--lt-bg-surface);
+  color: var(--lt-text-1);
+}
+
+/* ── top bar ─────────────────────────────────────────── */
+.lt-history-top {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-3);
+  padding: 0 var(--lt-space-2);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  background: var(--lt-bg-surface);
+  min-width: 0;
+}
+.lt-history-title {
+  margin: 0;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lt-fs-base);
+  line-height: var(--lt-lh-base);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-history-compare {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1);
+  margin-left: auto;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  color: var(--lt-text-2);
+}
+.lt-history-compare-pick .lt-btn-label { display: inline-flex; align-items: center; gap: var(--lt-space-1); }
+.lt-history-compare-pick svg { width: 14px; height: 14px; }
+
+/* ── three columns ──────────────────────────────────── */
+.lt-history-body {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 320px;
+  min-height: 0;
+}
+.lt-history-files-col {
+  min-height: 0;
+  overflow: auto;
+  border-right: 1px solid var(--lt-border-subtle);
+  background: var(--lt-bg-sidebar);
+}
+.lt-history-diff-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.lt-history-snapshots {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--lt-border-subtle);
+  background: var(--lt-bg-sidebar);
+}
+
+.lt-history-placeholder {
+  margin: auto;
+  padding: var(--lt-space-8);
+  color: var(--lt-text-3);
+  text-align: center;
+}
+.lt-history-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lt-space-3);
+  color: var(--lt-text-2);
+}
+.lt-history-failed p { margin: 0; }
+.lt-history-files-loading,
+.lt-history-snapshots-loading,
+.lt-history-diff-loading { padding: var(--lt-space-3); }
+
+/* ── changed files ──────────────────────────────────── */
+.lt-history-files-head {
+  padding: var(--lt-space-3);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+  color: var(--lt-text-2);
+}
+.lt-history-files-list {
+  margin: 0;
+  padding: 0 0 var(--lt-space-2);
+  list-style: none;
+  outline: none;
+}
+.lt-history-files-list:focus-visible { box-shadow: inset 0 0 0 2px var(--lt-focus); }
+.lt-history-file {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  height: var(--lt-control-md);
+  padding: 0 var(--lt-space-3);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  cursor: pointer;
+}
+.lt-history-file:hover { background: var(--lt-bg-hover); }
+.lt-history-file[aria-selected="true"] { background: var(--lt-bg-selected); }
+.lt-history-file-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lt-history-file-status {
+  flex: none;
+  width: 12px;
+  font-family: var(--lt-font-mono);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  font-weight: var(--lt-weight-semibold);
+  text-align: center;
+}
+.lt-history-file-status[data-status="A"] { color: var(--lt-success); }
+.lt-history-file-status[data-status="M"] { color: var(--lt-warning); }
+.lt-history-file-status[data-status="D"] { color: var(--lt-danger); }
+.lt-history-file-status[data-status="R"] { color: var(--lt-accent-text); }
+.lt-history-churn {
+  flex: none;
+  font-family: var(--lt-font-mono);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+  white-space: nowrap;
+}
+
+/* ── diff ───────────────────────────────────────────── */
+.lt-history-diff {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.lt-history-diff-head {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  height: var(--lt-subbar-h);
+  padding: 0 var(--lt-space-2) 0 var(--lt-space-3);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  flex: none;
+}
+.lt-history-diff-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-history-diff-nav { display: flex; gap: var(--lt-space-0-5); margin-left: auto; }
+.lt-history-diff-note {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  margin: 0;
+  padding: var(--lt-space-6);
+  color: var(--lt-text-2);
+}
+.lt-history-diff-note svg { width: 16px; height: 16px; flex: none; color: var(--lt-text-3); }
+.lt-history-diff-cm {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.lt-history-diff-cm[hidden] { display: none; }
+.lt-history-diff-cm > .cm-editor { height: 100%; }
+.lt-history-diff-cm > .cm-mergeView { height: 100%; overflow: auto; }
+.lt-history-diff-cm .cm-mergeView .cm-editor { height: auto; }
+.lt-history-diff-cm .cm-mergeViewEditor + .cm-mergeViewEditor { border-left: 1px solid var(--lt-border-subtle); }
+
+/* ── snapshots ──────────────────────────────────────── */
+.lt-history-snapshots-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.lt-history-empty {
+  margin: 0;
+  padding: var(--lt-space-4) var(--lt-space-3);
+  color: var(--lt-text-3);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm-multi);
+}
+.lt-history-dirty {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  height: 56px;
+  padding: 0 var(--lt-space-3);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-history-dirty-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-warning);
+  flex: none;
+}
+.lt-history-dirty-text { flex: 1; }
+.lt-history-commits { outline: none; }
+.lt-history-commits:focus-visible { box-shadow: inset 0 0 0 2px var(--lt-focus); }
+.lt-history-day {
+  position: sticky;
+  top: 0;
+  z-index: var(--lt-z-sticky);
+  height: 28px;
+  padding: 0 var(--lt-space-3);
+  background: var(--lt-bg-sidebar);
+  border-bottom: 1px solid var(--lt-border-subtle);
+  font-size: var(--lt-fs-2xs);
+  line-height: 28px;
+  font-weight: var(--lt-weight-semibold);
+  color: var(--lt-text-3);
+}
+.lt-history-commit {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--lt-space-0-5);
+  box-sizing: border-box;
+  height: 72px;
+  padding: var(--lt-space-2) var(--lt-space-3);
+  cursor: pointer;
+  user-select: none;
+}
+.lt-history-commit:hover { background: var(--lt-bg-hover); }
+.lt-history-commit[data-selected] { background: var(--lt-bg-selected); }
+.lt-history-commit[data-selected]:hover { background: var(--lt-bg-selected-hover); }
+/* A range is bracketed by a 2px accent line on its left (DESIGN §2.7). */
+.lt-history-commits[data-range] .lt-history-commit[data-selected] { box-shadow: inset 2px 0 0 var(--lt-accent); }
+.lt-history-commits:focus-visible .lt-history-commit[data-focus] { outline: 2px solid var(--lt-focus); outline-offset: -2px; }
+
+.lt-history-commit-line1,
+.lt-history-commit-line2 {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-1-5);
+  min-width: 0;
+}
+.lt-history-commit-time {
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  font-weight: var(--lt-weight-semibold);
+}
+.lt-history-trigger { display: inline-flex; color: var(--lt-text-3); }
+.lt-history-trigger svg { width: 12px; height: 12px; }
+/* Label pill (DESIGN §2.7): 18 high, 11/16 600. */
+.lt-history-label {
+  display: inline-block;
+  box-sizing: border-box;
+  height: 18px;
+  max-width: 140px;
+  padding: 1px var(--lt-space-1-5);
+  border-radius: var(--lt-radius-xs);
+  background: var(--lt-bg-selected);
+  color: var(--lt-accent-text-strong);
+  font-size: var(--lt-fs-2xs);
+  line-height: var(--lt-lh-2xs);
+  font-weight: var(--lt-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lt-history-commit-sha {
+  margin-left: auto;
+  font-family: var(--lt-font-mono);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+}
+.lt-history-commit-line2 {
+  --lt-stack-bg: var(--lt-bg-sidebar);
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+  color: var(--lt-text-2);
+}
+.lt-history-commit[data-selected] .lt-history-commit-line2 { --lt-stack-bg: var(--lt-bg-surface); }
+/* On a selected row --lt-text-3 is 4.40:1 in the dark theme, below the 4.5 of DESIGN §6.1: meta text there is text-2. */
+.lt-history-commit[data-selected] :is(.lt-history-commit-sha, .lt-history-commit-line3, .lt-history-trigger, .lt-history-churn),
+.lt-history-file[aria-selected="true"] .lt-history-churn { color: var(--lt-text-2); }
+.lt-history-commit-names,
+.lt-history-commit-line3 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lt-history-commit-line3 {
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  color: var(--lt-text-3);
+}
+.lt-history-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lt-space-2);
+  padding: var(--lt-space-2);
+}
+.lt-history-more[data-failed] { color: var(--lt-text-3); font-size: var(--lt-fs-sm); }
+.lt-history-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  height: 52px;
+  padding: 0 var(--lt-space-3);
+  border-top: 1px solid var(--lt-border-subtle);
+  background: var(--lt-bg-surface);
+  flex: none;
+}
+.lt-history-more-actions { margin-left: auto; }
+
+/* ── dialogs ────────────────────────────────────────── */
+.lt-history-dialog-text {
+  display: block;
+  margin: 0 0 var(--lt-space-4);
+  color: var(--lt-text-2);
+}
+.lt-history-dialog-sha { font-family: var(--lt-font-mono); font-size: var(--lt-fs-xs); color: var(--lt-text-3); }
+.lt-history-dialog-note { margin: var(--lt-space-2) 0; color: var(--lt-text-3); }
+.lt-history-restore-scope {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.lt-history-restore-scope label { display: flex; align-items: center; gap: var(--lt-space-2); cursor: pointer; }
+.lt-history-restore-files {
+  margin-top: var(--lt-space-3);
+  max-height: 280px;
+  overflow: auto;
+  border: 1px solid var(--lt-border);
+  border-radius: var(--lt-radius-md);
+  padding: var(--lt-space-1);
+}
+.lt-history-restore-files ul { margin: 0; padding: 0; list-style: none; }
+.lt-history-restore-file {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-space-2);
+  min-height: var(--lt-control-md);
+  padding: 0 var(--lt-space-2);
+  border-radius: var(--lt-radius-sm);
+  cursor: pointer;
+  font-size: var(--lt-fs-sm);
+  line-height: var(--lt-lh-sm);
+}
+.lt-history-restore-file:hover { background: var(--lt-bg-hover); }
+.lt-history-restore-path { min-width: 0; overflow-wrap: anywhere; }
+.lt-history-label-form { display: flex; flex-direction: column; }
+.lt-history-label-clear { margin-right: auto; }
+
+/* ── narrow screens ─────────────────────────────────── */
+@media (max-width: 899px) {
+  /* Tablet (600–899): the file list sits above the diff instead of beside it. */
+  .lt-history-body {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .lt-history-files-col { grid-column: 1; grid-row: 1; max-height: 160px; border-right: 0; border-bottom: 1px solid var(--lt-border-subtle); }
+  .lt-history-diff-col { grid-column: 1; grid-row: 2; }
+  .lt-history-snapshots { grid-column: 2; grid-row: 1 / span 2; }
+  .lt-history-compare-label { display: none; }
+}
+
+.lt-history-phone {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lt-space-4);
+  padding: var(--lt-space-6) var(--lt-space-4);
+  color: var(--lt-text-2);
+}

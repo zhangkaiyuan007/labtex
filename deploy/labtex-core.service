@@ -1,0 +1,34 @@
+# labtex core: HTTP API, collaboration, events, compile scheduler (ARCH §10.1).
+# Install: deploy/RUNBOOK.md §2.9 — install -m 0644 deploy/labtex-core.service /etc/systemd/system/
+# systemd has no end-of-line comments (a "#" after a value becomes part of it), so every note has its own line.
+
+[Unit]
+Description=labtex core (API + collab + events + scheduler)
+After=network-online.target labtex-worker.service
+Wants=network-online.target labtex-worker.service
+
+[Service]
+User=labtex
+Group=labtex
+# labtex.db, git/ and tmp/ stay unreadable for the labtex group, which the worker is in;
+# core chmods blobs/ and builds/ explicitly (§3.1).
+UMask=0077
+WorkingDirectory=/opt/labtex
+Environment=NODE_ENV=production LABTEX_CONFIG=/etc/labtex/core.json
+ExecStart=/usr/bin/node /opt/labtex/packages/server/src/main.ts
+Restart=always
+RestartSec=2
+KillMode=mixed
+# SIGTERM: stop taking compile jobs → flush the collaboration documents → shutdown snapshots of dirty
+# projects (20 s budget) → exit.
+TimeoutStopSec=40
+MemoryMax=8G
+LimitNOFILE=65536
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/labtex
+
+[Install]
+WantedBy=multi-user.target

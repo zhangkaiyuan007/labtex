@@ -1,0 +1,36 @@
+/* /settings (DESIGN §2.9 个人设置): setting rows as on the admin page (controls.css), plus the profile's
+   save buttons, the colour row and the personal dictionary dialog (rows 32 high, ✕ on the right). */
+.lt-settings-actions { display: flex; justify-content: flex-end; gap: var(--lt-space-2); padding: var(--lt-space-3) 0; }
+.lt-settings-color {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-space-2);
+  padding: var(--lt-space-3) 0;
+  border-top: 1px solid var(--lt-border-subtle);
+}
+.lt-settings-signout { display: flex; align-items: center; flex-wrap: wrap; gap: var(--lt-space-3); padding: var(--lt-space-3) 0 0; }
+.lt-settings-signout .lt-pageshell-note { margin: 0; }
+.lt-settings-inline { display: inline-flex; align-items: center; gap: var(--lt-space-2); }
+.lt-settings-count { color: var(--lt-text-2); font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm); white-space: nowrap; }
+
+.lt-dictionary-add { display: flex; gap: var(--lt-space-2); }
+.lt-dictionary-add .lt-input { flex: 1; }
+.lt-dictionary-list {
+  max-height: 320px;
+  margin: var(--lt-space-3) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.lt-dictionary-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lt-space-2);
+  height: 32px;
+  padding: 0 var(--lt-space-1) 0 var(--lt-space-2);
+  border-radius: var(--lt-radius-sm);
+}
+.lt-dictionary-item:hover { background: var(--lt-bg-hover); }
+.lt-dictionary-word { overflow: hidden; font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm); text-overflow: ellipsis; white-space: nowrap; }
+.lt-dictionary-empty { margin: var(--lt-space-3) 0 0; color: var(--lt-text-3); font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm-multi); }

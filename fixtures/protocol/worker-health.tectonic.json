@@ -1,0 +1,24 @@
+{
+  "protocol": 1,
+  "workerId": "dev",
+  "version": "0.1.0",
+  "startedAt": 1760426400000,
+  "engine": "tectonic",
+  "engineImpl": "tectonic-0.17.0",
+  "rcHash": "-",
+  "compilers": [
+    "pdflatex",
+    "xelatex",
+    "lualatex"
+  ],
+  "formatDump": [],
+  "slots": 4,
+  "busy": 0,
+  "formatBusy": 0,
+  "sandbox": "bwrap",
+  "limiter": "systemd-run",
+  "warmProjects": 0,
+  "workRootFreeMb": 120000,
+  "maxWarmProjects": 64,
+  "maxProjectWorkMb": 1024
+}

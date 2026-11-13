@@ -4,7 +4,7 @@
 // range; ↑ ↓ (with Shift) do the same from the keyboard. Older pages load when the end scrolls into view.
 
 import type { ColorIndex, CommitView, SnapshotTrigger, UserSummary } from '@labtex/shared';
-import { Archive, Clock, FilePlus, Power, Quote, RotateCcw, Save, Timer, type LucideIcon } from 'lucide-react';
+import { Archive, ArrowDownToLine, ArrowUpFromLine, Clock, FilePlus, Power, Quote, RotateCcw, Save, Timer, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react';
 import { T } from '../../app/testids.ts';
 import { AvatarStack, Button, Skeleton, Spinner, Tooltip, type StackPerson } from '../../app/ui/index.ts';
@@ -13,6 +13,7 @@ import { commitSummary, formatTime, groupByDay, shortSha, TRIGGER_LABELS } from 
 
 const TRIGGER_ICONS: Readonly<Record<SnapshotTrigger, LucideIcon>> = {
   idle: Clock, interval: Timer, manual: Save, anchor: Quote, 'pre-restore': Archive, restore: RotateCcw, import: FilePlus, shutdown: Power,
+  pull: ArrowDownToLine, push: ArrowUpFromLine,
 };
 
 export interface SnapshotListProps {

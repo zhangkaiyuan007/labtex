@@ -7,6 +7,8 @@
 //   invite.accept        a signed-in user accepted an invite         target invite:<id>, data { userId }
 //   user.update          an admin changed a site role or disabled    target user:<id>, data { siteRole?, disabled? }
 //   user.reset-password  an admin issued a temporary password        target user:<id>
+//   token.create         a personal access token was created         target token:<id>, data { name, scopes }
+//   token.revoke         its owner revoked it                        target token:<id>
 // settings.update is written by SettingsStore.patch itself (config/settings.ts).
 
 import type { Db } from '../contracts.ts';

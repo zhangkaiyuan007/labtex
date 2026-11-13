@@ -18,6 +18,12 @@
 //   - EventHub.epoch (SRV-9): GET /api/auth/me reports the same epoch as the SSE hello;
 //   - ChannelService.publishMessageCreated (SRV-7, D3): WP8's promote announces its quote message through WP2;
 //   - PresenceService.forViewer (SRV-8, D2): the one §5.7 filter, used by GET /api/live and the presence events.
+// Phase-two additions (git push and MCP, ARCH §7.6, §7.7), marked "phase two":
+//   - AuthService.verifyAccessToken and TokenInfo: personal access tokens for git over HTTP and the MCP endpoint;
+//   - ChangeOrigin.reason 'push' (git push) and 'agent' (an MCP client), and the reason on onProjectChanged events,
+//     so history can tell content that arrived in a pushed commit from content that still has to be snapshotted;
+//   - DocService.moveFile (was WP3-internal): git push and MCP rename files without losing their comments;
+//   - DocService.replaceTextIf: replace only if the text is still what the caller read (no lost keystrokes).
 
 import type * as Y from 'yjs';
 import type * as T from '@labtex/shared';
@@ -158,7 +164,11 @@ export interface NetStatsService {
 // ---------- 业务模块 ----------
 export interface AuthService {                           // WP1
   bootstrapIfEmpty(): string | null;                     // 用户表为空时生成管理员邀请 URL 并返回
+  /** phase two（§7.6）：个人访问令牌是谁的。不存在、已吊销、用户已禁用 → null；同一 IP 一分钟内猜错 10 次后抛 rate_limited。
+   *  顺带更新 last_used_at（每个令牌每分钟最多写一次） */
+  verifyAccessToken(secret: string, ip: string | null): TokenInfo | null;
 }
+export interface TokenInfo { tokenId: number; userId: number; user: T.UserSummary; scopes: T.TokenScope[] }   // phase two
 
 export interface ChannelService {                        // WP2
   addMember(channelId: number, userId: number, role: T.ChannelRole, by: number): void;  // 只升不降
@@ -188,18 +198,23 @@ export interface SnapshotFile {
   text?: string;          // kind=text
 }
 export interface ProjectSnapshot { projectId: number; takenAt: number; mainPath: string | null; files: SnapshotFile[] }  // 不含 folder
-export type ChangeOrigin = { userId: number | null; reason: 'edit' | 'restore' | 'upload' | 'import' | 'tree' };
+export type ChangeOrigin = { userId: number | null; reason: 'edit' | 'restore' | 'upload' | 'import' | 'tree' | 'push' | 'agent' };  // phase two: push、agent
 export interface DocService {                            // WP3
   getText(fileId: number): string;                       // 已加载的 Y.Doc 优先；否则 doc_state.text（有未合并的 doc_updates 时先重放）
   getProjectSnapshot(projectId: number): ProjectSnapshot; // 同步执行：同一个 tick 内取完，保证各文件一致
   ensureBlobs(s: ProjectSnapshot): Promise<void>;         // 把文本写成非持久 blob（BlobStore.put durable=false）
   readBytes(f: SnapshotFile): Promise<Buffer>;
   replaceText(fileId: number, text: string, origin: ChangeOrigin): Promise<{ changed: boolean }>; // 逐行 diff（Myers；超界时用唯一行锚点），每段改动单独删+插，未改动的行保留原 item
+  /** phase two：只在当前全文仍等于 `expected` 时替换（检查和写入在同一个事务里）；否则什么都不改，返回 stale。
+   *  git push 与 MCP 先读、再算、再写，中间有人打字时用它重算，不会把别人刚打的字覆盖掉 */
+  replaceTextIf(fileId: number, expected: string, text: string, origin: ChangeOrigin): Promise<{ changed: boolean; stale: boolean }>;
   writeFile(projectId: number, path: string,
             content: { kind: 'text'; text: string } | { kind: 'binary'; bytes: Uint8Array; mime: string | null },
             origin: ChangeOrigin): Promise<T.FileEntry>;  // 不存在就创建
   deleteFile(fileId: number, origin: ChangeOrigin): Promise<number[]>;   // 返回被删的 id（文件夹含子树）
-  onProjectChanged(cb: (ev: { projectId: number; fileId: number | null; userId: number | null; kind: 'edit' | 'tree'; chars: number }) => void): () => void;
+  moveFile(fileId: number, newPath: string, origin: ChangeOrigin): T.FileEntry[];  // phase two：改名或移动（文件夹连同子树），返回路径变了的条目
+  onProjectChanged(cb: (ev: { projectId: number; fileId: number | null; userId: number | null; kind: 'edit' | 'tree'; chars: number;
+                              reason: ChangeOrigin['reason'] /* phase two；编辑器里的输入是 'edit' */ }) => void): () => void;
   onDocStored(cb: (ev: { projectId: number; fileId: number; doc: Y.Doc; text: string }) => void): () => void;  // 批注游离检测用
 }
 export interface PresenceService {                       // WP3

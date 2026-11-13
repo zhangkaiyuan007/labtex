@@ -142,19 +142,35 @@ export class LabtexDocService implements DocService {
   // ------------------------------------------------------------------------------------------ writes
 
   async replaceText(fileId: number, text: string, origin: ChangeOrigin): Promise<{ changed: boolean }> {
+    const { changed } = await this.#replace(fileId, null, text, origin);
+    return { changed };
+  }
+
+  replaceTextIf(fileId: number, expected: string, text: string, origin: ChangeOrigin): Promise<{ changed: boolean; stale: boolean }> {
+    return this.#replace(fileId, expected, text, origin);
+  }
+
+  /** The comparison and the write share one Yjs transaction: no keystroke can land between them. */
+  async #replace(fileId: number, expected: string | null, text: string, origin: ChangeOrigin): Promise<{ changed: boolean; stale: boolean }> {
     const row = this.file(fileId);
     if (!row || row.kind !== 'text') throw new HttpError('not_found', '文件不存在或不是文本文件');
     const conn = await this.#hp().openDirectConnection(fileDoc(fileId), { userId: origin.userId, reason: origin.reason });
     let changed = false;
+    let stale = false;
     try {
       await conn.transact(doc => {
-        changed = replaceRange(doc.getText(YDOC_TEXT), text);
+        const ytext = doc.getText(YDOC_TEXT);
+        if (expected !== null && ytext.toString() !== expected) {
+          stale = true;
+          return;
+        }
+        changed = replaceRange(ytext, text);
       });
     } finally {
       // Stores at once (unloadImmediately), so doc_state and files.content_hash are current afterwards.
       await conn.disconnect();
     }
-    return { changed };
+    return { changed, stale };
   }
 
   async writeFile(
@@ -178,7 +194,7 @@ export class LabtexDocService implements DocService {
         blob.hash, blob.hash, blob.size, now, existing.id);
       const entry = fileEntry(this.file(existing.id)!);
       this.publishTree(projectId, [{ op: 'update', file: entry }], origin.userId);
-      this.emitChanged({ projectId, fileId: existing.id, userId: origin.userId, kind: 'tree', chars: 0 });
+      this.emitChanged({ projectId, fileId: existing.id, userId: origin.userId, kind: 'tree', chars: 0, reason: origin.reason });
       return entry;
     }
 
@@ -226,7 +242,7 @@ export class LabtexDocService implements DocService {
     this.publishTree(projectId, added.map(f => ({ op: 'add', file: fileEntry(f) })), origin.userId);
     this.emitChanged({
       projectId, fileId: added.at(-1)!.id, userId: origin.userId, kind: 'tree',
-      chars: content.kind === 'text' ? content.text.length : 0,
+      chars: content.kind === 'text' ? content.text.length : 0, reason: origin.reason,
     });
     return fileEntry(added.at(-1)!);
   }
@@ -241,7 +257,7 @@ export class LabtexDocService implements DocService {
     const added = this.#deps.db.tx(() => this.#ensureFolders(projectId, clean, origin.userId, now));
     if (added.length > 0) {
       this.publishTree(projectId, added.map(f => ({ op: 'add', file: fileEntry(f) })), origin.userId);
-      this.emitChanged({ projectId, fileId: null, userId: origin.userId, kind: 'tree', chars: 0 });
+      this.emitChanged({ projectId, fileId: null, userId: origin.userId, kind: 'tree', chars: 0, reason: origin.reason });
     }
     return fileEntry(this.fileByPath(projectId, clean)!);
   }
@@ -273,14 +289,14 @@ export class LabtexDocService implements DocService {
     }
     for (const id of ids) this.#projectOf.delete(id);
     this.publishTree(row.project_id, ids.map(id => ({ op: 'remove', fileId: id })), origin.userId);
-    this.emitChanged({ projectId: row.project_id, fileId: null, userId: origin.userId, kind: 'tree', chars: 0 });
+    this.emitChanged({ projectId: row.project_id, fileId: null, userId: origin.userId, kind: 'tree', chars: 0, reason: origin.reason });
     return ids;
   }
 
   /**
-   * Renames or moves a file or folder (with everything below it) to `newPath`. WP3-internal (PATCH
-   * /api/files/:fileId). Returns every entry whose path changed. Document names are ids, so open editors
-   * keep their documents.
+   * Renames or moves a file or folder (with everything below it) to `newPath` (PATCH /api/files/:fileId;
+   * phase two: also DocService.moveFile for git push and MCP). Returns every entry whose path changed.
+   * Document names are ids, so open editors keep their documents.
    */
   moveFile(fileId: number, newPath: string, origin: ChangeOrigin): FileEntry[] {
     const row = this.file(fileId);
@@ -326,7 +342,7 @@ export class LabtexDocService implements DocService {
       ...changed.added.map(f => ({ op: 'add' as const, file: fileEntry(f) })),
       ...entries.map(file => ({ op: 'update' as const, file })),
     ], origin.userId);
-    this.emitChanged({ projectId: row.project_id, fileId: row.kind === 'folder' ? null : row.id, userId: origin.userId, kind: 'tree', chars: 0 });
+    this.emitChanged({ projectId: row.project_id, fileId: row.kind === 'folder' ? null : row.id, userId: origin.userId, kind: 'tree', chars: 0, reason: origin.reason });
     return [...changed.added.map(fileEntry), ...entries];
   }
 

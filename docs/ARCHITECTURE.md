@@ -562,7 +562,11 @@ export interface NetStatsService {
 // ---------- 业务模块 ----------
 export interface AuthService {                           // WP1
   bootstrapIfEmpty(): string | null;                     // 用户表为空时生成管理员邀请 URL 并返回
+  /** phase two（§7.6）：个人访问令牌是谁的。不存在、已吊销、用户已禁用 → null；同一 IP 一分钟内猜错 10 次后抛 rate_limited。
+   *  顺带更新 last_used_at（每个令牌每分钟最多写一次） */
+  verifyAccessToken(secret: string, ip: string | null): TokenInfo | null;
 }
+export interface TokenInfo { tokenId: number; userId: number; user: T.UserSummary; scopes: T.TokenScope[] }   // phase two
 
 export interface ChannelService {                        // WP2
   addMember(channelId: number, userId: number, role: T.ChannelRole, by: number): void;  // 只升不降
@@ -592,18 +596,23 @@ export interface SnapshotFile {
   text?: string;          // kind=text
 }
 export interface ProjectSnapshot { projectId: number; takenAt: number; mainPath: string | null; files: SnapshotFile[] }  // 不含 folder
-export type ChangeOrigin = { userId: number | null; reason: 'edit' | 'restore' | 'upload' | 'import' | 'tree' };
+export type ChangeOrigin = { userId: number | null; reason: 'edit' | 'restore' | 'upload' | 'import' | 'tree' | 'push' | 'agent' };  // phase two: push、agent
 export interface DocService {                            // WP3
   getText(fileId: number): string;                       // 已加载的 Y.Doc 优先；否则 doc_state.text（有未合并的 doc_updates 时先重放）
   getProjectSnapshot(projectId: number): ProjectSnapshot; // 同步执行：同一个 tick 内取完，保证各文件一致
   ensureBlobs(s: ProjectSnapshot): Promise<void>;         // 把文本写成非持久 blob（BlobStore.put durable=false）
   readBytes(f: SnapshotFile): Promise<Buffer>;
   replaceText(fileId: number, text: string, origin: ChangeOrigin): Promise<{ changed: boolean }>; // 逐行 diff（Myers；超界时用唯一行锚点），每段改动单独删+插，未改动的行保留原 item
+  /** phase two：只在当前全文仍等于 `expected` 时替换（检查和写入在同一个事务里）；否则什么都不改，返回 stale。
+   *  git push 与 MCP 先读、再算、再写，中间有人打字时用它重算，不会把别人刚打的字覆盖掉 */
+  replaceTextIf(fileId: number, expected: string, text: string, origin: ChangeOrigin): Promise<{ changed: boolean; stale: boolean }>;
   writeFile(projectId: number, path: string,
             content: { kind: 'text'; text: string } | { kind: 'binary'; bytes: Uint8Array; mime: string | null },
             origin: ChangeOrigin): Promise<T.FileEntry>;  // 不存在就创建
   deleteFile(fileId: number, origin: ChangeOrigin): Promise<number[]>;   // 返回被删的 id（文件夹含子树）
-  onProjectChanged(cb: (ev: { projectId: number; fileId: number | null; userId: number | null; kind: 'edit' | 'tree'; chars: number }) => void): () => void;
+  moveFile(fileId: number, newPath: string, origin: ChangeOrigin): T.FileEntry[];  // phase two：改名或移动（文件夹连同子树），返回路径变了的条目
+  onProjectChanged(cb: (ev: { projectId: number; fileId: number | null; userId: number | null; kind: 'edit' | 'tree'; chars: number;
+                              reason: ChangeOrigin['reason'] /* phase two；编辑器里的输入是 'edit' */ }) => void): () => void;
   onDocStored(cb: (ev: { projectId: number; fileId: number; doc: Y.Doc; text: string }) => void): () => void;  // 批注游离检测用
 }
 export interface PresenceService {                       // WP3
@@ -1376,7 +1385,7 @@ guest 成为频道成员后按 member 那一列算（但没有论文的派生角
 | 85 | `GET /api/events`（SSE） | auth | WP0 |
 | 86 | `GET /collab`（WebSocket upgrade） | 见 §5.4 | WP3 |
 | 87 | `GET /healthz` | public；返回 `{ok, worker: 'up'|'down', version, storage?: 'low_disk'|'write_failed'}`；`ok` 为 false 时 503：数据库不应答，dataDir 所在文件系统剩余不到 64 MiB（`low_disk`），或最近 60 s 内有语句报 SQLITE_FULL / SQLITE_IOERR（`write_failed`）。worker 掉线只体现在 `worker`，不影响 `ok` | WP0 |
-| 88 | `GET/POST /git/:projectId.git/*`（第二阶段，只读 smart HTTP） | Basic auth + 个人令牌 + `P:project.read`；本期只放桩，返回 404 | WP6 |
+| 88 | `GET/POST /git/:projectId.git/*`（第二阶段，smart HTTP：clone、pull、push） | Basic auth + 个人访问令牌：拉取要令牌有 `git:read` 且 `P:project.read`，推送要 `git:write` 且 `P:file.write`；其余路径 404（§7.6） | WP6 |
 | 89 | `GET /api/channels/:channelId/messages?before&after&around&limit` | `C:channel.read`；"全部消息"时间线，跨话题按 id 分页，按读者裁剪 | WP2 |
 | 90 | `POST /api/topics/:topicId/move` | 源频道 `C:topic.manage` + 目标频道 `C:message.post`；论文话题（走 #52）和"一般"话题返回 409；两个频道各发一条 `topic_moved` | WP2 |
 | 91 | `PUT /api/topics/:topicId/pin` | `C:topic.manage`；`{messageId | null}`，消息必须在这个话题里 | WP2 |
@@ -1392,6 +1401,9 @@ guest 成为频道成员后按 member 那一列算（但没有论文的派生角
 | 101 | `GET /api/public/info` | public；`{groupName, version}`，登录页显示组名 | WP1 |
 | 102 | `GET /api/admin/net?windowMs` | admin；每人的往返 p50 / p95、PDF 下载速率 p50、样本数、最后一个样本（`NetStatsResponse`，`shared/netq.ts`）。`windowMs` 为 1 ms–7 天的整数，缺省 24 h。由 WP0 的 `netq/routes.ts` 注册（`createApp` 里），管理页"网络"分节（WP1，DESIGN §2.9）读它。WP1 用 `uncoveredRoutes(…, '/api/admin')` 自检时把它列进 covered | WP0（页面 WP1） |
 | 103 | `GET /api/projects/:projectId/history/commits/:sha` | `P:project.read`；`{ commit: CommitView }`；sha 格式不对或不是本项目的快照 → 404（与 #79/#80 相同）。深链 `/p/:projectId/history/<sha>` 一次往返取到要看的快照（2026-10-18 集成追加，D13） | WP6 |
+| 104 | `GET /api/me/tokens` | auth；本人未吊销的个人访问令牌，新的在前；不含令牌本身（§7.6） | WP1 |
+| 105 | `POST /api/me/tokens` | auth；`{name, scopes}`，每人最多 20 个；令牌只在这一次响应里出现；写审计 `token.create` | WP1 |
+| 106 | `DELETE /api/me/tokens/:tokenId` | auth（只能吊销自己的，否则 404）；写审计 `token.revoke` | WP1 |
 
 ### 4.5 路由注册与调用约定
 
@@ -1425,6 +1437,9 @@ export interface Api {
   'GET /api/me/dictionary':                   E<Empty, { words: string[] }>;
   'PUT /api/me/dictionary/:word':             E<Empty, Ok>;
   'DELETE /api/me/dictionary/:word':          E<Empty, Ok>;
+  'GET /api/me/tokens':                       E<Empty, { tokens: T.AccessTokenView[] }>;
+  'POST /api/me/tokens':                      E<{ name: string; scopes: T.TokenScope[] }, { token: T.AccessTokenView; secret: string /* 只在这一次响应里出现 */ }>;
+  'DELETE /api/me/tokens/:tokenId':           E<Empty, Ok>;
   'GET /api/users':                           E<Empty, { users: T.UserSummary[] }>;
   'GET /api/public/info':                     E<Empty, { groupName: string; version: string }>;
 
@@ -1577,6 +1592,8 @@ export interface EditorPrefs {                          // 默认值和界面见
   sendOnEnter: boolean;                               // 默认 true（Enter 发送、Shift+Enter 换行）
 }
 export interface SessionView { id: number; current: boolean; userAgent: string | null; ip: string | null; createdAt: number; lastUsedAt: number }
+export type TokenScope = 'git:read' | 'git:write' | 'mcp';           // 个人访问令牌的权限（§7.6、§7.7）；git:write 含 git:read
+export interface AccessTokenView { id: number; name: string; scopes: TokenScope[]; createdAt: number; lastUsedAt: number | null }
 export interface AdminUserView extends UserSummary { email: string | null; createdAt: number; lastSeenAt: number | null; projectCount: number }
 export interface AuditEntry { id: number; userId: number | null; action: string; target: string | null; data: unknown; at: number }
 
@@ -1671,7 +1688,8 @@ export interface ProjectRow { id: number; name: string; channelId: number; chann
   memoize: boolean; includeOnly: string[] | null; includeOnlyBy: number | null; compileTimeoutMs: number | null; spellLang: 'en' | 'off';
   createdBy: number; createdAt: number; archivedAt: number | null; deletedAt: number | null }
 
-export type SnapshotTrigger = 'idle' | 'interval' | 'manual' | 'pre-restore' | 'restore' | 'import' | 'shutdown' | 'anchor';
+export type SnapshotTrigger = 'idle' | 'interval' | 'manual' | 'pre-restore' | 'restore' | 'import' | 'shutdown' | 'anchor'
+  | 'pull' | 'push';                                               // pull：git fetch 前存下网页上的改动；push：git push 进来的提交（§7.6）
 export interface CommitView { sha: string; parentSha: string | null; authorId: number | null; coauthorIds: number[]; trigger: SnapshotTrigger;
   label: string | null; message: string; filesChanged: number; additions: number; deletions: number; createdAt: number;
   sections: string[] /* 改动涉及的节，如 '3.2 Setup'（§7.4） */ }
@@ -1964,6 +1982,8 @@ const hocuspocus = new Hocuspocus<CollabContext>({
   await c.transact(doc => replaceRange(doc.getText(YDOC_TEXT), newText));
   await c.disconnect();
   ```
+
+  第二阶段加了 `replaceTextIf(fileId, expected, text, origin)`：同一个事务里先比较当前全文是否仍等于 `expected`，不等就什么都不改并返回 `stale`。git push（§7.6）和 MCP（§7.7）先读、再算、再写，用它保证读写之间别人打的字不会被覆盖。
 
   `replaceRange` 逐行 diff（`collab/text.ts textEdits()`：Myers O((N+M)·D)；插入加删除的行超过 2000 或超过 2000 万步时先用只出现一次的行做锚点（patience），锚点之间再用 Myers），改动的行段再按字符收窄（两边行数相同时逐行收窄）。每段改动单独删+插，从后往前在同一个事务里执行；未改动的行保留原来的 item，所以落在未改动区域的光标、批注锚点和最近插入标记都不动，别人正在改的那一行也不会被整段替换掉。`DirectConnection.transact` 的 origin 是 `{ source: 'local', context }`，会触发 `onChange`，因此也会写进日志，`user_id` 取自 context。
 - **freshness**：`DocService.getText()` 先看 `hocuspocus.documents.get(fileDoc(id))` 是否存在。存在就用内存里的 `Y.Text.toString()`（比 DB 新，最多新 10 s）。不存在就读 `doc_state.text`；如果还有 `seq > last_seq` 的日志行（崩溃后尚未加载过），就在一个临时 `Y.Doc` 里重放后取文本。
@@ -2956,6 +2976,8 @@ candidates = cacheRoot/fmt/<engineImpl>/<baseKey>-*/，按 mtime 从新到旧，
 | `pre-restore` / `restore` | 恢复前先存一份当前状态，恢复后再存一份 | — |
 | `import` | zip 导入或新建项目之后 | — |
 | `shutdown` | 收到 SIGTERM 时，给所有 dirty 的项目各存一次（总预算 20 s） | — |
+| `pull` | git fetch 读 refs 之前（`info/refs?service=git-upload-pack`）：有未快照的改动或还没有快照时才打（§7.6） | — |
+| `push` | 不是快照：git push 合并进实时文档后，推送的 head 以这个 trigger 记进索引（§7.6） | — |
 
 改动来源统一是 `docs.onProjectChanged`（正文编辑和文件树变化）。`HistoryService` 用它维护 `dirty_since`、`last_change_at`，以及 `dirty_authors[userId] += chars`（插入字符数 + 删除字符数）。这些先在内存里累积，每 10 s 写回 `history_state` 一次，所以重启最多丢 10 s 的作者权重。
 
@@ -3035,10 +3057,33 @@ snapshot(projectId, trigger, { label, by }):
 
 恢复**从不**执行 `git reset`：历史只增不减，"恢复"本身也是一个新版本，可以再恢复回去。
 
-### 7.6 第二阶段：`git clone` 与 `git push`
+### 7.6 git over HTTPS：clone、pull、push（第二阶段）
 
-- **只读 clone**：`GET/POST /git/:projectId.git/*` 交给 `git http-backend`。CGI 环境变量：`GIT_PROJECT_ROOT=$dataDir/git`、`GIT_HTTP_EXPORT_ALL=1`、`PATH_INFO=/<id>.git/<rest>`、`REQUEST_METHOD`、`QUERY_STRING`、`CONTENT_TYPE`、`REMOTE_USER=<username>`。用 Basic auth 认证，密码是 `access_tokens` 里的个人令牌，要求 `P:project.read`。`service=git-receive-pack` 一律返回 403。
-- **push**：推送的内容进 `refs/labtex/incoming/<userId>`，按文件做三方合并，再用 `replaceText` 写回 Y 文档。live 内容的事实来源始终是 Y，git 不直接成为写入方。不在第一版范围内（§12 Q4）。
+每篇论文的裸仓库（§7.1）同时就是它对外的 git 仓库：`<publicUrl>/git/<projectId>.git`。实现：`history/githttp.ts`（CGI 桥）、`history/hooks.ts`（receive 钩子）、`history/push.ts`（推送计划，纯函数）、`GitHistory.prepareRefs / pushSession`（`service.ts`）。
+
+**认证**：个人访问令牌（`access_tokens`，`auth/tokens.ts`；个人设置 → 访问令牌，DESIGN §2.9）。令牌是 `ltx_` + 32 字节随机数的 base64url，只在创建它的那次响应里出现，库里存 sha256。权限 `git:read`（clone、fetch、pull）、`git:write`（push，含 `git:read`）、`mcp`（§7.7）。git 用 HTTP Basic：用户名随便填，密码是令牌（只填了用户名时把用户名当令牌）；也接受 `Authorization: Bearer`。令牌的权限从不超过它的主人：每个请求照样按主人对这篇论文的角色检查。吊销立即生效；主人被禁用时令牌一并失效（查询 JOIN users）。同一客户端 IP 一分钟内猜错 10 次，这一分钟内的请求一律 429（`AuthService.verifyAccessToken`，§2.3）。
+
+**只服务 smart HTTP**：
+
+| 请求 | 要求 |
+|---|---|
+| `GET /git/<id>.git/info/refs?service=git-upload-pack` · `POST …/git-upload-pack` | 令牌有 `git:read`；`P:project.read` |
+| `GET /git/<id>.git/info/refs?service=git-receive-pack` · `POST …/git-receive-pack` | 令牌有 `git:write`；`P:file.write`（归档的论文不能推送） |
+
+其余路径（dumb HTTP 的 `HEAD`、`objects/…`，info/refs 不带 service）一律 404；没有令牌 401 并带 `WWW-Authenticate: Basic realm="labtex"`（git 据此提示输入）；令牌权限不够 403；没有角色 404。通过后以 CGI 方式运行 `git http-backend`（§7.1 的隔离环境，外加 `GIT_PROJECT_ROOT=$dataDir/git`、`PATH_INFO`、`REMOTE_USER=<username>`、`GIT_PROTOCOL`、gzip 请求体的 `HTTP_CONTENT_ENCODING`），git 配置只经 `GIT_CONFIG_COUNT` 传给这一个进程：`core.hooksPath=$dataDir/git-hooks`、`http.receivepack`（只在推送时为 true）、`receive.denyNonFastForwards=true`、`receive.denyDeletes=true`、`receive.fsckObjects=true`、`receive.autogc=false`（gc 仍由快照的节奏触发，§7.1）。请求体与响应都是流式的，git 无输入输出 120 s 即被杀掉。
+
+**pull 拿到的是此刻的内容**：`info/refs?service=git-upload-pack` 先在项目锁里打一个 `pull` 快照（§7.2；只在有未快照的改动或还没有快照时），所以 `git pull` 带回网页上刚刚的改动，作者照常按 `dirty_authors` 记。推送前的 `info/refs?service=git-receive-pack` 只保证有一个 head，不打快照：推送基于的那个版本因此不会无谓地过时，之后的网页改动由推送本身合并。
+
+**push 合进实时文档**（Y 始终是事实来源，git 不直接成为写入方）：
+
+1. `git receive-pack` 把对象收进隔离目录（quarantine），然后运行 `pre-receive` 钩子。钩子是 core 启动时写进 `$dataDir/git-hooks` 的一个 Node 小脚本，把 ref 更新和 `GIT_QUARANTINE_PATH` POST 给 core 在 `127.0.0.1` 随机端口上开的钩子服务；请求必须带这次推送的 ticket（32 字节随机数，core 只放进这一个 http-backend 的环境变量）。Caddy 只反代 core 的主端口，钩子服务不对外。
+2. core 拿项目锁，检查：只接受 `refs/heads/main` 一条更新（不能推别的分支、标签，不能删除 main）；`old` 必须等于 `history_state.head_sha`（否则"请先 git pull"；通常 git 客户端已经因为不是快进而拒绝了）；`old` 是 `new` 的祖先。隔离目录必须在本仓库的 `objects/tmp_objdir-incoming-*` 下，读推送的对象用 `GIT_OBJECT_DIRECTORY` + `GIT_ALTERNATE_OBJECT_DIRECTORIES`。
+3. 推送计划（`push.ts planPush`）：对 `git diff --raw -M old new` 的每一条改动，在 base（old 里的版本）、live（实时文档现在的内容，按 git blob id 比较）、theirs（new 里的版本）之间三方判断：live = base → 用推送的（写、删、改名）；live = theirs → 不用动；两边都改了而且都是文本 → `git merge-file` 按行合并，重叠就算冲突；其余（一边删一边改、两边都新建了同名文件、二进制两边都改）都是冲突。推送没有碰的路径保持实时文档的内容。改名走 `DocService.moveFile`，文件 id 不变，批注和打开的编辑器都跟着走。同时检查项目规则：符号链接、子模块、§3.4 的路径规则和保留名、主文件被删（要换主文件先在网页上换）或变成二进制、文件和文件夹互相挡路、`limits.maxUploadMb`、`maxFilesPerProject`、`maxProjectMb`。有任何问题或冲突就整个拒绝，列出路径（最多 20 个），实时文档一个字都不改；推送的人 `git pull`（网页上的改动作为一个 `pull` 快照到达），在本地按平常的方式合并后再推。
+4. 写入：先删、再删挡路的空文件夹、再改名、最后写和合并；`ChangeOrigin.reason = 'push'`。写已有文本文件用 `DocService.replaceTextIf`：比较和写入在同一个 Yjs 事务里，读和写之间有人打字就在新内容上重新合并（最多 5 次），不会覆盖别人刚打的字；未改动的行保留原 item，光标和批注锚点不动，在线的人实时看到。
+5. 钩子答 ok，`receive-pack` 移动 `refs/heads/main`，再运行 `post-receive`；core 收到后把 new 记进索引：一行 `history_commits`（`trigger='push'`，作者是推送人，消息是最新提交的标题，多个提交时加"（共 N 个提交）"，节照常算），`history_state.head_sha` 和 `tree_files` 换成推送的树。推送人本地的提交原样留在 main 上，下次 pull 是快进。推送产生的改动事件（`onProjectChanged` 的 `reason='push'`）只标脏、不记作者权重：推送完成后，若实时文档和推送的树一致就清掉脏标记；若合进了网页上尚未快照的改动，就保留它们的脏标记和作者，下一个快照只包含网页上的改动。
+6. 项目锁从 pre-receive 一直持有到 post-receive（或 http-backend 退出、或 5 分钟超时），期间没有快照能移动 main。ref 最终没有移动时（推送中途失败），实时文档已经含有推送的内容，于是按普通改动处理：标脏并记在推送人名下，下一个快照存下它。写一条审计 `git.push`。
+
+迁移 `0600-wp6-git-triggers.sql` 给 `history_commits.trigger` 加了 `pull`、`push`。
 
 ---
 
@@ -4534,7 +4579,7 @@ REQUIREMENTS「访问速度」和「部署目标补充」里分给集成者的�
 | Q1 | 频道成员对频道里的论文默认是 editor 吗？ | 是（`channel_role = 'editor'`），只有 owner 可以改；对应"从频道打开文章开始编辑"。影响面由 Q13 的 guest 和"公开频道显式加入"收住 |
 | Q2 | 要不要第二台编译机？ | v1 不要；协议预留了扩展点（R17） |
 | Q3 | 要不要邮件或桌面通知？ | v1 做浏览器内通知（§8.12：被 @ 时的 Notification、应用内 Toast、标题未读数），不做邮件（机器上没有 SMTP） |
-| Q4 | `git push` 推回来的内容如何合并进正在编辑的 Yjs 文档？ | v1 只支持只读 clone，而且放在第二阶段（§7.6） |
+| Q4 | `git push` 推回来的内容如何合并进正在编辑的 Yjs 文档？ | 已定（第二阶段）：三方合并（base = 推送基于的版本，live = 实时文档，theirs = 推送的版本），按行合并，冲突就整个拒绝并让推送的人先 pull；写入用 `replaceTextIf`，不覆盖并发的输入（§7.6） |
 | Q5 | 修订模式（track changes） | 按 REQUIREMENTS，第一版不做 |
 | Q6 | 组里中文论文（ctex + xelatex）占多大比例？ | 中文模板已改成 `article` + `\usepackage{ctex}`，可以预编译导言区；`formatXelatex` 默认关，WP5 清单第 3 条按"逐页文本一致、fast 提速 ≥ 30%"验证通过后改为默认开。`ctexart` 等文档类仍不能预编译，日志里提示改写法 |
 | Q7 | 移动端做到什么程度？ | 频道页做响应式；论文在手机上只读，只有 PDF 和讨论两个 tab（DESIGN §2.10）。批注列表、大纲、带他人光标的只读源码视图放到 v2——它们要在手机上加载 CM6 和 Hocuspocus |

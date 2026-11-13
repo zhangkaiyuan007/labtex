@@ -2,6 +2,7 @@
 // Frozen contract: copied verbatim from docs/ARCHITECTURE.md §4.6. Do not edit; propose changes in
 // docs/contract-changes.md instead. Request-body validators live in schemas.ts.
 // WP0.5 addition (docs/contract-changes.md "WP0.5 · 连接质量"): 'GET /api/admin/net'.
+// Phase-two addition (ARCH §7.6, §7.7): the personal access tokens, 'GET|POST /api/me/tokens' and 'DELETE /api/me/tokens/:tokenId'.
 
 import type * as T from './types.ts';
 import type * as C from './compile.ts';
@@ -24,6 +25,9 @@ export interface Api {
   'GET /api/me/dictionary':                   E<Empty, { words: string[] }>;
   'PUT /api/me/dictionary/:word':             E<Empty, Ok>;
   'DELETE /api/me/dictionary/:word':          E<Empty, Ok>;
+  'GET /api/me/tokens':                       E<Empty, { tokens: T.AccessTokenView[] }>;
+  'POST /api/me/tokens':                      E<{ name: string; scopes: T.TokenScope[] }, { token: T.AccessTokenView; secret: string /* 只在这一次响应里出现 */ }>;
+  'DELETE /api/me/tokens/:tokenId':           E<Empty, Ok>;
   'GET /api/users':                           E<Empty, { users: T.UserSummary[] }>;
   'GET /api/public/info':                     E<Empty, { groupName: string; version: string }>;
 

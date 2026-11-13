@@ -78,6 +78,8 @@ export const qk = {
   sessions: () => ['sessions'] as const,
   /** string[] — the personal spelling dictionary */
   dictionary: () => ['dictionary'] as const,
+  /** AccessTokenView[] — the personal access tokens (§7.6) */
+  tokens: () => ['tokens'] as const,
 
   // ---------- channels, topics, messages ----------
   /** Channel[] */

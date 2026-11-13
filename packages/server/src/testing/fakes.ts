@@ -10,7 +10,7 @@ import type * as T from '@labtex/shared';
 import * as Y from 'yjs';
 import { presenceForViewer } from '../access/redact.ts';
 import type {
-  Audience, AuthService, BlobStore, ChangeOrigin, ChannelService, CollabAdmin, CommentService, CompileService, Deps, DocService,
+  Audience, AuthService, BlobStore, ChangeOrigin, TokenInfo, ChannelService, CollabAdmin, CommentService, CompileService, Deps, DocService,
   EventHub, HistoryService, MessageRepo, NetSample, NetStatsService, PresenceService, ProjectService, ProjectSnapshot,
   PublishOptions, SnapshotFile,
 } from '../contracts.ts';
@@ -79,14 +79,14 @@ export class FakeDocService implements DocService {
   }
 
   /** A local edit by `userId` (what a Hocuspocus connection would produce): bumps version, emits onProjectChanged. */
-  edit(fileId: number, text: string, userId: number | null = null): void {
+  edit(fileId: number, text: string, userId: number | null = null, reason: ChangeOrigin['reason'] = 'edit'): void {
     const f = this.#mustFile(fileId);
     if (f.kind !== 'text') throw new Error(`file ${fileId} is not text`);
     const chars = Math.abs(text.length - (f.text ?? '').length) || text.length;
     f.text = text;
     f.updatedAt = this.#now();
     this.version++;
-    this.#emitChanged({ projectId: f.projectId, fileId, userId, kind: 'edit', chars });
+    this.#emitChanged({ projectId: f.projectId, fileId, userId, kind: 'edit', chars, reason });
   }
 
   /** Fires onDocStored for a text file (what Hocuspocus' debounced store does), building a Y.Doc if none is given. */
@@ -132,8 +132,13 @@ export class FakeDocService implements DocService {
 
   async replaceText(fileId: number, text: string, origin: ChangeOrigin): Promise<{ changed: boolean }> {
     if (this.getText(fileId) === text) return { changed: false };
-    this.edit(fileId, text, origin.userId);
+    this.edit(fileId, text, origin.userId, origin.reason);
     return { changed: true };
+  }
+
+  async replaceTextIf(fileId: number, expected: string, text: string, origin: ChangeOrigin): Promise<{ changed: boolean; stale: boolean }> {
+    if (this.getText(fileId) !== expected) return { changed: false, stale: true };
+    return { ...(await this.replaceText(fileId, text, origin)), stale: false };
   }
 
   async writeFile(projectId: number, path: string,
@@ -163,7 +168,7 @@ export class FakeDocService implements DocService {
     }
     this.version++;
     this.#emitChanged({ projectId, fileId: f.id, userId: origin.userId, kind: existing !== null && content.kind === 'text' ? 'edit' : 'tree',
-                        chars: content.kind === 'text' ? content.text.length : 0 });
+                        chars: content.kind === 'text' ? content.text.length : 0, reason: origin.reason });
     return this.#entry(f);
   }
 
@@ -174,8 +179,21 @@ export class FakeDocService implements DocService {
       .map(g => g.id);
     for (const id of removed) this.#files.delete(id);
     this.version++;
-    this.#emitChanged({ projectId: f.projectId, fileId: null, userId: origin.userId, kind: 'tree', chars: 0 });
+    this.#emitChanged({ projectId: f.projectId, fileId: null, userId: origin.userId, kind: 'tree', chars: 0, reason: origin.reason });
     return removed;
+  }
+
+  moveFile(fileId: number, newPath: string, origin: ChangeOrigin): T.FileEntry[] {
+    const f = this.#mustFile(fileId);
+    if (this.fileId(f.projectId, newPath) !== null) throw new Error(`FakeDocService: ${newPath} exists`);
+    const moved = [...this.#files.values()].filter(g => g.projectId === f.projectId
+      && (g.id === fileId || (f.kind === 'folder' && g.path.startsWith(`${f.path}/`))));
+    const old = f.path;
+    for (const g of moved) g.path = newPath + g.path.slice(old.length);
+    if (this.#mainPath.get(f.projectId) === old) this.#mainPath.set(f.projectId, newPath);
+    this.version++;
+    this.#emitChanged({ projectId: f.projectId, fileId: f.kind === 'folder' ? null : f.id, userId: origin.userId, kind: 'tree', chars: 0, reason: origin.reason });
+    return moved.map(g => this.#entry(g));
   }
 
   onProjectChanged(cb: (ev: ProjectChanged) => void): () => void {
@@ -577,8 +595,13 @@ export class FakeComments implements CommentService {
 
 export class FakeAuth implements AuthService {
   bootstrapUrl: string | null = null;
+  /** secret → owner, for verifyAccessToken. */
+  readonly tokens = new Map<string, TokenInfo>();
   bootstrapIfEmpty(): string | null {
     return this.bootstrapUrl;
+  }
+  verifyAccessToken(secret: string): TokenInfo | null {
+    return this.tokens.get(secret) ?? null;
   }
 }
 

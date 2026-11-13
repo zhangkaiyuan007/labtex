@@ -136,15 +136,18 @@ export function parseNumstat(out: Buffer): { filesChanged: number; additions: nu
 
 export interface LsTreeEntry { mode: string; type: string; sha: string; size: number; path: string }
 
-/** `git ls-tree -r -l -z`: `<mode> <type> <sha> <size padded>\t<path>\0`. Only blobs are returned. */
-export function parseLsTree(out: Buffer): LsTreeEntry[] {
+/**
+ * `git ls-tree -r -l -z`: `<mode> <type> <sha> <size padded>\t<path>\0`. Only blobs are returned, unless
+ * `withGitlinks` (git push checks a pushed tree for submodules, §7.6).
+ */
+export function parseLsTree(out: Buffer, opts: { withGitlinks?: boolean } = {}): LsTreeEntry[] {
   const entries: LsTreeEntry[] = [];
   for (const rec of out.toString('utf8').split('\0')) {
     if (rec === '') continue;
     const tab = rec.indexOf('\t');
     if (tab < 0) continue;
     const [mode, type, sha, size] = rec.slice(0, tab).trim().split(/\s+/);
-    if (type !== 'blob' || !mode || !sha) continue;
+    if (!(type === 'blob' || (opts.withGitlinks && type === 'commit')) || !mode || !sha) continue;
     entries.push({ mode, type, sha, size: Number(size) || 0, path: rec.slice(tab + 1) });
   }
   return entries;

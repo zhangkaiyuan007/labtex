@@ -13,10 +13,11 @@ import { HttpError, INVITE_LOOKUP_RATE_PER_MIN, LOGIN_RATE_PER_MIN } from '@labt
 import type { BootInfo, PublicSettings, RuntimeSettings, ServerEvent, WorkerHealth } from '@labtex/shared';
 import { toPublicSettings } from '../config/settings.ts';
 import { VERSION } from '../config/version.ts';
-import type { AuthService, Deps } from '../contracts.ts';
+import type { AuthService, Deps, TokenInfo } from '../contracts.ts';
 import { log } from '../log.ts';
 import { BootstrapInvite } from './invites.ts';
 import { SlidingWindowLimiter, type RateLimitResult } from './rate-limit.ts';
+import { AccessTokens, TOKEN_FAILURES_PER_MIN } from './tokens.ts';
 import { enabledNonGuestIds, enabledUserIds } from './users.ts';
 import { guestsSeeing } from './visibility.ts';
 
@@ -52,6 +53,8 @@ export class AuthCore implements AuthService {
   /** GET /api/invites/lookup/:token: per client IP. */
   readonly lookupLimiter: SlidingWindowLimiter;
   readonly bootstrap: BootstrapInvite;
+  /** Personal access tokens (§7.6): the routes of /api/me/tokens and verifyAccessToken. */
+  readonly tokens: AccessTokens;
   /** Users with an open event stream (presence 'online'), kept from EventHub.onPresence. */
   readonly #online = new Set<number>();
   #worker: { at: number; health: WorkerHealth | null } | null = null;
@@ -64,6 +67,8 @@ export class AuthCore implements AuthService {
     this.loginLimiter = new SlidingWindowLimiter({ limit: LOGIN_RATE_PER_MIN, windowMs: MINUTE, now: this.now });
     this.lookupLimiter = new SlidingWindowLimiter({ limit: INVITE_LOOKUP_RATE_PER_MIN, windowMs: MINUTE, now: this.now });
     this.bootstrap = new BootstrapInvite(this.now);
+    this.tokens = new AccessTokens(deps.db,
+      new SlidingWindowLimiter({ limit: TOKEN_FAILURES_PER_MIN, windowMs: MINUTE, now: this.now }), this.now);
     deps.events.onPresence((userId, online) => this.#onPresence(userId, online));
     deps.settings.onChange(s => this.#onSettings(s));
   }
@@ -80,6 +85,11 @@ export class AuthCore implements AuthService {
     if (n > 0) return null;
     const token = this.bootstrap.issue();
     return `${this.deps.config.publicUrl.replace(/\/+$/, '')}/invite/${token}`;
+  }
+
+  /** Phase two (§7.6): the owner of a personal access token, for git over HTTP and the MCP endpoint. */
+  verifyAccessToken(secret: string, ip: string | null): TokenInfo | null {
+    return this.tokens.verify(secret, ip, this.onlineSet());
   }
 
   // ------------------------------------------------------------------------------------ limits

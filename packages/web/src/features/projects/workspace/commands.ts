@@ -10,7 +10,7 @@ import { registerMenubarItem } from '../../../app/registry.ts';
 import { useWorkspace, type WorkspaceCommand, type WorkspaceLayout } from '../store.ts';
 
 export type ProjectCommandId =
-  | 'new-file' | 'new-folder' | 'upload' | 'history' | 'download-zip' | 'download-pdf' | 'settings'
+  | 'new-file' | 'new-folder' | 'upload' | 'history' | 'download-zip' | 'download-pdf' | 'settings' | 'git'
   | 'layout-split' | 'layout-editor' | 'layout-pdf' | 'toggle-chat';
 
 /** Runs a workspace command for `projectId` (menubar items, the title menu, tests). */
@@ -26,6 +26,7 @@ export function runProjectCommand(projectId: number, id: ProjectCommandId): void
     case 'new-folder': return send('new-folder');
     case 'upload': return send('upload');
     case 'settings': return send('settings');
+    case 'git': return send('git');
     case 'history': return navigate(links.history(projectId));
     case 'download-zip': return void window.open(BINARY.projectZip(projectId), '_blank', 'noopener');
     case 'download-pdf': {
@@ -62,6 +63,7 @@ export const PROJECT_MENUBAR: ReadonlyArray<[MenubarMenu, MenubarItem]> = [
   ['file', item('history', '历史', 2)],
   ['file', item('download-pdf', '下载 PDF', 3)],
   ['file', item('download-zip', '下载源码 zip', 3)],
+  ['file', item('git', 'Git 克隆与推送…', 3)],
   ['file', item('settings', '论文设置', 4)],
   ['view', item('layout-split', '分屏', 1)],
   ['view', item('layout-editor', '仅编辑器', 1)],

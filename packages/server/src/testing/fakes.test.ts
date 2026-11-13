@@ -24,7 +24,7 @@ describe('FakeDocService', () => {
     const v0 = docs.version;
     docs.edit(ids['main.tex']!, 'ab', 7);
     expect(docs.version).toBe(v0 + 1);
-    expect(changes).toEqual([{ projectId: 1, fileId: ids['main.tex'], userId: 7, kind: 'edit', chars: 1 }]);
+    expect(changes).toEqual([{ projectId: 1, fileId: ids['main.tex'], userId: 7, kind: 'edit', chars: 1, reason: 'edit' }]);
 
     const snap = docs.getProjectSnapshot(1);
     expect(snap.mainPath).toBe('main.tex');

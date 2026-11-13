@@ -3,6 +3,7 @@
 
 import { RecentEditSchema, YDOC_RECENT, YDOC_TEXT, type RecentEdit } from '@labtex/shared';
 import * as Y from 'yjs';
+import type { ChangeOrigin } from '../contracts.ts';
 
 /**
  * Replaces the content of `text` with `next`, touching only what differs (a restore, a text upload over an
@@ -326,6 +327,14 @@ export function originUserId(origin: unknown): number | null {
   const o = origin as { source?: unknown; connection?: { context?: { userId?: unknown } }; context?: { userId?: unknown } };
   const id = o.source === 'connection' ? o.connection?.context?.userId : o.source === 'local' ? o.context?.userId : undefined;
   return typeof id === 'number' ? id : null;
+}
+
+/** Why a server-side write happened (ChangeOrigin.reason of a DirectConnection); a client's keystroke is 'edit'. */
+export function originReason(origin: unknown): ChangeOrigin['reason'] {
+  if (typeof origin !== 'object' || origin === null) return 'edit';
+  const o = origin as { source?: unknown; context?: { reason?: unknown } };
+  const r = o.source === 'local' ? o.context?.reason : undefined;
+  return r === 'restore' || r === 'upload' || r === 'import' || r === 'tree' || r === 'push' || r === 'agent' ? r : 'edit';
 }
 
 /** Y.encodeStateAsUpdate of a fresh document whose content is `text` (§5.4.1, new text files). */

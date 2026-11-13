@@ -82,7 +82,7 @@ export class StoredDocs implements DocService {
   }
 
   emitTreeChanged(projectId: number, userId: number | null = null): void {
-    for (const cb of [...this.#changed]) cb({ projectId, fileId: null, userId, kind: 'tree', chars: 0 });
+    for (const cb of [...this.#changed]) cb({ projectId, fileId: null, userId, kind: 'tree', chars: 0, reason: 'tree' });
   }
 
   onDocStored(cb: (ev: DocStored) => void): () => void {
@@ -109,11 +109,19 @@ export class StoredDocs implements DocService {
     throw new Error('StoredDocs: not needed by WP8');
   }
 
+  async replaceTextIf(): Promise<{ changed: boolean; stale: boolean }> {
+    throw new Error('StoredDocs: not needed by WP8');
+  }
+
   async writeFile(): Promise<T.FileEntry> {
     throw new Error('StoredDocs: not needed by WP8');
   }
 
   async deleteFile(): Promise<number[]> {
+    throw new Error('StoredDocs: not needed by WP8');
+  }
+
+  moveFile(): T.FileEntry[] {
     throw new Error('StoredDocs: not needed by WP8');
   }
 }

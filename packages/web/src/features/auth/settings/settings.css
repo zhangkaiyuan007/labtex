@@ -34,3 +34,35 @@
 .lt-dictionary-item:hover { background: var(--lt-bg-hover); }
 .lt-dictionary-word { overflow: hidden; font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm); text-overflow: ellipsis; white-space: nowrap; }
 .lt-dictionary-empty { margin: var(--lt-space-3) 0 0; color: var(--lt-text-3); font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm-multi); }
+
+/* 访问令牌 (DESIGN §2.9): the new-token form, and the secret with what to paste where. */
+.lt-token-form { display: flex; flex-direction: column; gap: var(--lt-space-4); }
+.lt-token-field { display: flex; flex-direction: column; gap: var(--lt-space-1); font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm); }
+.lt-token-scopes { display: flex; flex-direction: column; gap: var(--lt-space-2); margin: 0; padding: 0; border: 0; }
+.lt-token-scopes legend { margin-bottom: var(--lt-space-1); padding: 0; font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm); }
+.lt-token-scope { display: grid; grid-template-columns: auto 1fr; column-gap: var(--lt-space-2); align-items: baseline; }
+.lt-token-scope-name { font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm); }
+.lt-token-scope-help { grid-column: 2; color: var(--lt-text-3); font-size: var(--lt-fs-xs); line-height: var(--lt-lh-xs); }
+.lt-token-error { margin: 0; color: var(--lt-danger); font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm); }
+.lt-token-warning { margin: 0 0 var(--lt-space-3); font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm-multi); }
+.lt-token-usage { display: flex; flex-direction: column; gap: var(--lt-space-4); margin-top: var(--lt-space-4); }
+.lt-token-usage h3 { margin: 0 0 var(--lt-space-1); font-size: var(--lt-fs-sm); font-weight: 600; line-height: var(--lt-lh-sm); }
+.lt-token-usage p { margin: 0 0 var(--lt-space-2); color: var(--lt-text-2); font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm-multi); }
+.lt-token-snippet {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lt-space-2);
+  margin-bottom: var(--lt-space-2);
+  padding: var(--lt-space-2) var(--lt-space-2) var(--lt-space-2) var(--lt-space-3);
+  border-radius: var(--lt-radius-sm);
+  background: var(--lt-bg-muted);
+}
+.lt-token-snippet code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--lt-font-mono);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  overflow-wrap: anywhere;
+  user-select: all;
+}

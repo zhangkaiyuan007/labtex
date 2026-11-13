@@ -11,8 +11,16 @@
 // instead of being swallowed by this commit. If the snapshot fails, the inflight state is merged back.
 //
 // Triggers: idle (a per-project timer re-armed lazily from last_change_at), interval (a 30 s sweep over
-// dirty projects), manual / anchor / pre-restore / restore / import (callers), shutdown (SIGTERM).
+// dirty projects), manual / anchor / pre-restore / restore / import (callers), shutdown (SIGTERM), pull (a git
+// fetch reads the refs).
+//
+// git push (§7.6, push.ts, githttp.ts): the pre-receive hook takes the project's lock, merges the pushed commits
+// into the live documents and keeps the lock until the push has ended, so no snapshot moves refs/heads/main in
+// between; the post-receive hook then records the pushed head in the index.
 
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { realpathSync } from 'node:fs';
+import { basename, join, resolve, sep } from 'node:path';
 import { GIT_SHA_RE, HttpError, isReservedPath, mainDirOf } from '@labtex/shared';
 import type * as T from '@labtex/shared';
 import type { ChangeOrigin, Deps, ProjectSnapshot, SnapshotFile } from '../contracts.ts';
@@ -21,10 +29,12 @@ import {
   attribute, COMMITTER, commitMessage, commitSubject, gitBlobSha, gitRefusesPath, userIdentity, type Identity,
 } from './fastimport.ts';
 import { EMPTY_TREE_SHA } from './git.ts';
+import type { HookAnswer, HookRequest, PushHandler } from './hooks.ts';
 import { binaryMime } from './mime.ts';
 import { KeyedMutex } from './mutex.ts';
-import type { LsTreeEntry, ParsedDiff } from './parse.ts';
-import { ProjectRepos } from './repo.ts';
+import { parseCatFileBatch, parseLsTree, type LsTreeEntry, type ParsedDiff } from './parse.ts';
+import { parseRawChanges, planPush, type LiveFile, type PushAction, type PushedEntry } from './push.ts';
+import { MAIN_REF, ProjectRepos } from './repo.ts';
 import { planRestore, restoredKind, type RestorePlan } from './restore.ts';
 import { touchedSections } from './sections.ts';
 import { commitView, HistoryStore, parseAuthors, parseTree, type CommitRow } from './store.ts';
@@ -64,6 +74,42 @@ interface ProjectState {
 export interface RestoreResult { commit: T.CommitView; restored: string[]; deleted: string[] }
 
 const MIB = 1024 * 1024;
+const ZERO_SHA = '0000000000000000000000000000000000000000';
+/** A push whose http-backend neither reports back nor exits within this long releases the project's lock. */
+const PUSH_FINISH_TIMEOUT_MS = 5 * 60_000;
+/** Rereads when a collaborator types between a push's read and its write of one file (replaceTextIf). */
+const PUSH_WRITE_ATTEMPTS = 5;
+/** Paths named in a refused push's message, at most. */
+const PUSH_LIST_MAX = 20;
+
+/** What a merged push left for its post-receive step. */
+interface AppliedPush {
+  oldSha: string;
+  newSha: string;
+  /** The pushed tree: path → blob id (it becomes history_state.tree_files). */
+  tree: Record<string, string>;
+  /** The base tree (prevTree of the sections computation). */
+  baseTree: Record<string, string>;
+  /** Paths the push added or changed (text or binary), for the touched sections. */
+  changed: string[];
+  /** Characters the push wrote, credited to the pusher if the ref update fails after all. */
+  chars: number;
+  mainPath: string | null;
+}
+
+/** Thrown inside a push to refuse it with these lines (the client prints them as `remote: labtex: …`). */
+class PushRefused extends Error {
+  readonly lines: string[];
+  constructor(...lines: string[]) {
+    super(lines[0] ?? 'push refused');
+    this.lines = lines;
+  }
+}
+
+function listed(paths: readonly string[]): string[] {
+  const shown = paths.slice(0, PUSH_LIST_MAX).map(p => `  ${p}`);
+  return paths.length > PUSH_LIST_MAX ? [...shown, `  …以及另外 ${paths.length - PUSH_LIST_MAX} 个`] : shown;
+}
 /** Binary blob ids remembered by content hash, so unchanged binaries are not re-read for every snapshot. */
 const BLOB_ID_CACHE_MAX = 50_000;
 
@@ -307,6 +353,343 @@ export class GitHistory {
   }
 
   // =================================================================================================
+  // git over HTTP (§7.6)
+  // =================================================================================================
+
+  /**
+   * Before `git http-backend` advertises the refs. A fetch (upload-pack) gets a 'pull' snapshot of the
+   * unsnapshotted web edits first, so `git pull` brings what is on the page now. A push (receive-pack) only needs
+   * a head to push onto: web edits after it are merged by the push itself, so the pusher's base stays valid.
+   */
+  prepareRefs(projectId: number, service: 'upload-pack' | 'receive-pack'): Promise<void> {
+    return this.#lock.run(projectId, async () => {
+      const dirty = (this.#states.get(projectId)?.dirtySince ?? null) !== null;
+      if (this.store.head(projectId) === null || (service === 'upload-pack' && dirty)) await this.#take(projectId, 'pull', {});
+      // A paper without any file has no commit yet; an empty repository still clones.
+      await this.repos.init(projectId);
+    });
+  }
+
+  /**
+   * One push (one `git http-backend` running receive-pack): the handler of its hook ticket, and end() for when
+   * that process has exited. The pre-receive hook takes the project's lock and merges; the lock is held until the
+   * post-receive hook (the ref has moved) or end() (it has not), whichever comes first.
+   */
+  pushSession(projectId: number, userId: number): PushHandler & { end(): void } {
+    let started = false;
+    let signal!: (how: 'post' | 'end') => void;
+    const ended = new Promise<'post' | 'end'>(r => { signal = r; });
+    let finished: Promise<HookAnswer> = Promise.resolve({ ok: true, lines: [] });
+    return {
+      hook: (req: HookRequest): Promise<HookAnswer> => {
+        if (req.phase === 'post') {
+          signal('post');
+          return finished;
+        }
+        if (started) return Promise.resolve({ ok: false, lines: ['labtex: 这次推送已经在处理了'] });
+        started = true;
+        let answer!: (a: HookAnswer) => void;
+        const pre = new Promise<HookAnswer>(r => { answer = r; });
+        finished = this.#lock.run(projectId, () => this.#push(projectId, userId, req, answer, ended)).catch(err => {
+          log.error('git push failed', { projectId, userId, err });
+          answer({ ok: false, lines: ['labtex: 服务器出错，推送已拒绝。'] });
+          return { ok: false, lines: [] };
+        });
+        return pre;
+      },
+      end: () => signal('end'),
+    };
+  }
+
+  async #push(projectId: number, userId: number, req: HookRequest, answer: (a: HookAnswer) => void,
+              ended: Promise<'post' | 'end'>): Promise<HookAnswer> {
+    let applied: AppliedPush | null = null;
+    try {
+      applied = await this.#receive(projectId, userId, req);
+      answer({ ok: true, lines: [] });
+    } catch (err) {
+      if (!(err instanceof PushRefused)) throw err;
+      answer({ ok: false, lines: err.lines.map(l => `labtex: ${l}`) });
+      return { ok: false, lines: [] };
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const how = await Promise.race([
+      ended,
+      new Promise<'end'>(r => { timer = setTimeout(() => r('end'), PUSH_FINISH_TIMEOUT_MS); }),
+    ]);
+    clearTimeout(timer);
+    return this.#finishPush(projectId, userId, applied, how === 'post');
+  }
+
+  /** The pre-receive step: checks, plans, merges and writes the push into the live documents (PushRefused otherwise). */
+  async #receive(projectId: number, userId: number, req: HookRequest): Promise<AppliedPush> {
+    if (req.updates.length !== 1 || req.updates[0]!.ref !== MAIN_REF) {
+      throw new PushRefused('只能推送 main 分支（git push origin main），也不能推送标签');
+    }
+    const u = req.updates[0]!;
+    if (u.newSha === ZERO_SHA) throw new PushRefused('不能删除 main 分支');
+    const head = this.store.head(projectId);
+    if (u.oldSha !== (head ?? ZERO_SHA)) {
+      throw new PushRefused('网页上的论文在你上次 pull 之后又保存过新版本，请先 git pull，再推送');
+    }
+    const repo = this.repos.dir(projectId);
+    const env = quarantineEnv(repo, req.quarantine);
+    const git = (args: string[], okCodes?: number[]) => this.repos.git.run(repo, args, { env, okCodes });
+
+    if (head !== null) {
+      const { exitCode } = await git(['merge-base', '--is-ancestor', '--end-of-options', u.oldSha, u.newSha], [0, 1]);
+      if (exitCode !== 0) throw new PushRefused('这次推送不是在网页上的版本之后接着改的，请先 git pull 合并，再推送');
+    }
+    const base = head ?? EMPTY_TREE_SHA;
+    const changes = parseRawChanges((await git(['diff', '--raw', '-z', '-M', '--no-abbrev', '--no-color', '--no-ext-diff', '--end-of-options', base, u.newSha])).stdout);
+    const pushedEntries = parseLsTree((await git(['ls-tree', '-r', '-l', '-z', '--full-tree', '--end-of-options', u.newSha])).stdout, { withGitlinks: true });
+    const pushed = new Map<string, PushedEntry>(pushedEntries.map(e => [e.path, e]));
+    const baseEntries = head === null ? [] : await this.repos.lsTree(projectId, head);
+
+    const snap = this.#deps.docs.getProjectSnapshot(projectId);
+    const live = new Map<string, LiveFile>();
+    for (const f of snap.files) {
+      if (!gitRefusesPath(f.path)) live.set(f.path, { fileId: f.fileId, path: f.path, kind: f.kind, blobId: await this.#blobIdOf(f) });
+    }
+    const settings = this.#deps.settings.get();
+    const mainDir = mainDirOf(snap.mainPath);
+    const plan = planPush({
+      changes, pushed, live, folders: this.store.folders(projectId), mainPath: snap.mainPath,
+      refused: p => isReservedPath(p, mainDir, { allowProjectLatexmkrc: settings.compile.allowProjectLatexmkrc }),
+    });
+    if (plan.problems.length > 0) throw new PushRefused('推送被拒绝：', ...listed(plan.problems));
+    if (plan.conflicts.length > 0) {
+      throw new PushRefused('推送被拒绝：这些文件在你上次 pull 之后网页上也改了，而且改法冲突：', ...listed(plan.conflicts),
+        '请先 git pull，在本地解决冲突后再推送');
+    }
+
+    // Contents: the push's blobs (still in quarantine, read with `env`) and the bases of the line merges.
+    const wanted = plan.actions.flatMap(a => (a.op === 'write' || a.op === 'merge' ? [a.sha] : []));
+    const baseWanted = plan.actions.flatMap(a => (a.op === 'merge' || (a.op === 'write' && a.baseSha !== null) ? [a.baseSha!] : []));
+    const blobs = await this.#readBlobs(repo, [...wanted, ...baseWanted], env);
+    const maxText = settings.limits.maxTextFileMb * MIB;
+    const kinds = new Map<string, 'text' | 'binary'>();
+    for (const a of plan.actions) {
+      if (a.op !== 'write' && a.op !== 'merge') continue;
+      const bytes = blobs.get(a.sha)!;
+      const kind = a.op === 'merge' ? 'text' : restoredKind(a.path, bytes, live.get(a.path)?.kind, maxText);
+      kinds.set(a.path, kind);
+      if (kind === 'binary' && bytes.byteLength > settings.limits.maxUploadMb * MIB) {
+        throw new PushRefused(`推送被拒绝：${a.path} 超过 ${settings.limits.maxUploadMb} MB 的上传上限`);
+      }
+      if (kind === 'binary' && a.path === this.#movedMain(snap.mainPath, plan.actions)) {
+        throw new PushRefused(`推送被拒绝：主文件 ${a.path} 不能变成二进制文件`);
+      }
+    }
+    this.#checkQuotas(snap.files, plan.actions, blobs, settings.limits);
+
+    // Line merges, before anything is written: a conflict refuses the push with the paper untouched.
+    const merges = new Map<string, string>();
+    const conflicted: string[] = [];
+    for (const a of plan.actions) {
+      if (a.op !== 'merge') continue;
+      const merged = await this.#mergeText(blobs.get(a.baseSha)!.toString('utf8'), this.#deps.docs.getText(a.fileId), blobs.get(a.sha)!.toString('utf8'));
+      if (merged === null) conflicted.push(a.path);
+      else merges.set(a.path, merged);
+    }
+    if (conflicted.length > 0) {
+      throw new PushRefused('推送被拒绝：这些文件你和网页上的人改了同一处：', ...listed(conflicted), '请先 git pull，在本地解决冲突后再推送');
+    }
+
+    const origin: ChangeOrigin = { userId, reason: 'push' };
+    let chars = 0;
+    const fileIds = new Map(snap.files.map(f => [f.path, f.fileId]));
+    for (const a of plan.actions) {
+      if (a.op === 'delete' || a.op === 'deleteFolder') {
+        await this.#deleteIfPresent(a.op === 'delete' ? a.fileId : a.folderId, origin);
+        fileIds.delete(a.path);
+      } else if (a.op === 'move') {
+        this.#deps.docs.moveFile(a.fileId, a.to, origin);
+        fileIds.delete(a.from);
+        fileIds.set(a.to, a.fileId);
+      } else {
+        const bytes = blobs.get(a.sha)!;
+        const kind = kinds.get(a.path)!;
+        const current = fileIds.get(a.path);
+        const currentKind = current === undefined ? undefined : (live.get(a.path) ?? [...live.values()].find(f => f.fileId === current))?.kind;
+        if (current !== undefined && currentKind !== kind) {
+          // A text file becoming binary (or the reverse) is a different kind of file, not an edit.
+          await this.#deps.docs.deleteFile(current, origin);
+          fileIds.delete(a.path);
+        }
+        const now = fileIds.get(a.path);
+        if (kind === 'binary') {
+          const entry = await this.#deps.docs.writeFile(projectId, a.path, { kind: 'binary', bytes: new Uint8Array(bytes), mime: binaryMime(a.path) }, origin);
+          fileIds.set(a.path, entry.id);
+        } else if (now === undefined) {
+          const text = bytes.toString('utf8');
+          const entry = await this.#deps.docs.writeFile(projectId, a.path, { kind: 'text', text }, origin);
+          fileIds.set(a.path, entry.id);
+          chars += text.length;
+        } else {
+          const baseText = a.baseSha === null ? null : blobs.get(a.baseSha)!.toString('utf8');
+          chars += await this.#writeText(now, baseText, bytes.toString('utf8'), merges.get(a.path) ?? null, origin);
+        }
+      }
+    }
+
+    const tree: Record<string, string> = {};
+    for (const e of pushedEntries) tree[e.path] = e.sha;
+    const baseTree: Record<string, string> = {};
+    for (const e of baseEntries) baseTree[e.path] = e.sha;
+    const changed = changes.filter(c => c.newPath !== null).map(c => c.newPath!);
+    return { oldSha: u.oldSha, newSha: u.newSha, tree, baseTree, changed, chars, mainPath: this.#deps.docs.getProjectSnapshot(projectId).mainPath };
+  }
+
+  /**
+   * Writes the push's text into a live file. `merged` is the line merge of base → live → theirs computed from
+   * the live text read before; if someone typed since, the merge is redone on the new text (replaceTextIf), so
+   * a keystroke between the read and the write is never overwritten.
+   */
+  async #writeText(fileId: number, baseText: string | null, theirs: string, merged: string | null, origin: ChangeOrigin): Promise<number> {
+    let current = this.#deps.docs.getText(fileId);
+    // A plain write was planned because the live text equalled the base: that text is the base of any re-merge.
+    const base = baseText ?? current;
+    let target = merged ?? theirs;
+    for (let attempt = 0; attempt < PUSH_WRITE_ATTEMPTS; attempt++) {
+      const r = await this.#deps.docs.replaceTextIf(fileId, current, target, origin);
+      if (!r.stale) return Math.abs(target.length - current.length) || (r.changed ? 1 : 0);
+      current = this.#deps.docs.getText(fileId);
+      // Someone typed meanwhile: merge their keystrokes in.
+      const next = await this.#mergeText(base, current, theirs);
+      if (next === null) throw new Error('a collaborator edited the same lines while the push was being written');
+      target = next;
+    }
+    throw new Error('the file kept changing while the push was being written');
+  }
+
+  /** The main file's path after the push's moves (it follows its file id). */
+  #movedMain(mainPath: string | null, actions: readonly PushAction[]): string | null {
+    const move = actions.find(a => a.op === 'move' && a.from === mainPath);
+    return move && move.op === 'move' ? move.to : mainPath;
+  }
+
+  /** limits.maxFilesPerProject and limits.maxProjectMb (0 = unlimited) on the project as the push leaves it. */
+  #checkQuotas(files: readonly SnapshotFile[], actions: readonly PushAction[], blobs: ReadonlyMap<string, Buffer>,
+               limits: T.RuntimeSettings['limits']): void {
+    const sizes = new Map(files.map(f => [f.path, f.size]));
+    for (const a of actions) {
+      if (a.op === 'delete') sizes.delete(a.path);
+      else if (a.op === 'move') {
+        sizes.set(a.to, sizes.get(a.from) ?? 0);
+        sizes.delete(a.from);
+      } else if (a.op === 'write' || a.op === 'merge') sizes.set(a.path, blobs.get(a.sha)?.byteLength ?? 0);
+    }
+    if (limits.maxFilesPerProject > 0 && sizes.size > limits.maxFilesPerProject && sizes.size > files.length) {
+      throw new PushRefused(`推送被拒绝：文件数会超过管理员设定的上限（${limits.maxFilesPerProject} 个）`);
+    }
+    const total = [...sizes.values()].reduce((x, y) => x + y, 0);
+    const before = files.reduce((x, f) => x + f.size, 0);
+    if (limits.maxProjectMb > 0 && total > limits.maxProjectMb * MIB && total > before) {
+      throw new PushRefused(`推送被拒绝：论文总大小会超过 ${limits.maxProjectMb} MB 的上限`);
+    }
+  }
+
+  async #readBlobs(repo: string, shas: readonly string[], env: Readonly<Record<string, string>>): Promise<Map<string, Buffer>> {
+    const unique = [...new Set(shas)];
+    const out = new Map<string, Buffer>();
+    if (unique.length === 0) return out;
+    for (const sha of unique) if (!GIT_SHA_RE.test(sha)) throw new Error(`not a sha: ${sha}`);
+    const { stdout } = await this.repos.git.run(repo, ['cat-file', '--batch'], {
+      env, input: [Buffer.from(unique.map(s => `${s}\n`).join(''), 'utf8')],
+    });
+    parseCatFileBatch(stdout, unique.length).forEach((r, k) => {
+      if (r && r.type === 'blob') out.set(unique[k]!, r.bytes);
+    });
+    for (const sha of unique) if (!out.has(sha)) throw new Error(`git push: blob ${sha} is missing`);
+    return out;
+  }
+
+  /** `git merge-file -p`: base → ours and base → theirs combined, or null when they overlap. */
+  async #mergeText(base: string, ours: string, theirs: string): Promise<string | null> {
+    if (ours === base) return theirs;
+    if (theirs === base || theirs === ours) return ours;
+    const dir = await mkdtemp(join(this.#deps.config.dataDir, 'tmp', 'merge-'));
+    try {
+      const [o, b, t] = ['ours', 'base', 'theirs'].map(n => join(dir, n)) as [string, string, string];
+      await Promise.all([writeFile(o, ours), writeFile(b, base), writeFile(t, theirs)]);
+      const r = await this.repos.git.run(null, ['merge-file', '-p', '-q', '--end-of-options', o, b, t], { okCodes: Array.from({ length: 128 }, (_, i) => i) });
+      return r.exitCode === 0 ? r.stdout.toString('utf8') : null;
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+
+  /**
+   * The post-receive step (`refUpdated`), or the end of a push whose ref did not move. With the ref moved, the
+   * pushed head enters the index (trigger 'push', credited to the pusher) and becomes history_state's head and
+   * tree; web edits merged into the live documents stay dirty for the next snapshot. Without it, the documents
+   * already hold the push, so they are simply dirty, credited to the pusher.
+   */
+  async #finishPush(projectId: number, userId: number, p: AppliedPush, refUpdated: boolean): Promise<HookAnswer> {
+    const st = this.#state(projectId);
+    const now = this.#now();
+    let moved = false;
+    if (refUpdated) {
+      const { stdout } = await this.repos.git.run(this.repos.dir(projectId), ['rev-parse', '--verify', '--end-of-options', `${MAIN_REF}^{commit}`]);
+      moved = stdout.toString('utf8').trim() === p.newSha;
+    }
+    if (!moved) {
+      st.dirtySince ??= now;
+      st.lastChangeAt = now;
+      st.authors.set(userId, (st.authors.get(userId) ?? 0) + Math.max(1, p.chars));
+      st.stale = true;
+      this.#armIdle(projectId, st);
+      return { ok: false, lines: [] };
+    }
+
+    const dir = this.repos.dir(projectId);
+    const [subjectOut, countOut] = await Promise.all([
+      this.repos.git.run(dir, ['log', '-1', '--format=%s', '--end-of-options', p.newSha]),
+      this.repos.git.run(dir, ['rev-list', '--count', '--end-of-options', p.oldSha === ZERO_SHA ? p.newSha : `${p.oldSha}..${p.newSha}`]),
+    ]);
+    const subject = subjectOut.stdout.toString('utf8').trim().slice(0, 200) || 'git push';
+    const count = Number(countOut.stdout.toString('utf8').trim()) || 1;
+    const from = p.oldSha === ZERO_SHA ? null : p.oldSha;
+    const stats = await this.repos.numstat(projectId, from, p.newSha);
+    const texPaths = Object.keys(p.tree).filter(x => /\.(tex|ltx|sty|cls|dtx)$/i.test(x));
+    const texBlobs = await this.repos.blobs(projectId, texPaths.map(x => p.tree[x]!));
+    const textBytes = new Map<string, Uint8Array>(texPaths.flatMap(x => {
+      const b = texBlobs.get(p.tree[x]!);
+      return b ? [[x, b] as [string, Uint8Array]] : [];
+    }));
+    const changed = p.changed.filter(x => textBytes.has(x))
+      .map(x => ({ fileId: 0, path: x, kind: 'text' as const, hash: '', size: 0 }));
+    const sections = await this.#sections(projectId, from, p.newSha, changed, textBytes, p.baseTree, p.tree, p.mainPath).catch(err => {
+      log.warn('history: could not compute touched sections of a push', { projectId, err });
+      return [] as string[];
+    });
+
+    // Dirty after the push only if the live documents differ from the pushed tree (web edits merged in).
+    const snap = this.#deps.docs.getProjectSnapshot(projectId);
+    const liveTree: Record<string, string> = {};
+    for (const f of snap.files) if (!gitRefusesPath(f.path)) liveTree[f.path] = await this.#blobIdOf(f);
+    const same = Object.keys(liveTree).length === Object.keys(p.tree).length && Object.entries(p.tree).every(([k, v]) => liveTree[k] === v);
+    if (same) {
+      st.dirtySince = null;
+      st.authors = new Map();
+    }
+
+    const createdAt = this.store.nextCommitTime(projectId, now);
+    const row: CommitRow = {
+      project_id: projectId, sha: p.newSha, parent_sha: from, author_id: userId, coauthor_ids: '[]', trigger: 'push', label: null,
+      message: count > 1 ? `${subject}（共 ${count} 个提交）` : subject, sections: JSON.stringify(sections),
+      files_changed: stats.filesChanged, additions: stats.additions, deletions: stats.deletions, created_at: createdAt,
+    };
+    this.store.recordCommit(row, p.tree, { since: st.dirtySince, lastChangeAt: st.lastChangeAt, authors: st.authors });
+    st.stale = false;
+    this.#publishCommit(projectId, commitView(row));
+    this.store.audit(userId, 'git.push', `project:${projectId}`, { sha: p.newSha, commits: count, files: stats.filesChanged }, now);
+    await this.#maybeGc(projectId);
+    return { ok: true, lines: [] };
+  }
+
+  // =================================================================================================
   // Snapshot
   // =================================================================================================
 
@@ -527,14 +910,16 @@ export class GitHistory {
     return st;
   }
 
-  #onChange(ev: { projectId: number; userId: number | null; chars: number }): void {
+  #onChange(ev: { projectId: number; userId: number | null; chars: number; reason: ChangeOrigin['reason'] }): void {
     if (this.#closed) return;
     const st = this.#state(ev.projectId);
     const now = this.#now();
     st.dirtySince ??= now;
     st.lastChangeAt = now;
-    // A tree change (upload, rename) has no characters but still credits the person who made it.
-    if (ev.userId !== null) st.authors.set(ev.userId, (st.authors.get(ev.userId) ?? 0) + Math.max(1, ev.chars));
+    // A tree change (upload, rename) has no characters but still credits the person who made it. A push's
+    // writes are content of the pushed commits, not of the next snapshot: they mark the project dirty (in case
+    // the push does not complete) but credit nobody; a completed push clears what it brought (#finishPush).
+    if (ev.userId !== null && ev.reason !== 'push') st.authors.set(ev.userId, (st.authors.get(ev.userId) ?? 0) + Math.max(1, ev.chars));
     st.stale = true;
     this.#armIdle(ev.projectId, st);
   }
@@ -624,4 +1009,23 @@ export class GitHistory {
     t.unref?.();
     return t;
   }
+}
+
+/**
+ * The environment that reads a push's objects in its pre-receive hook: they sit in the quarantine directory
+ * git made under the repository's objects/ until the hook says yes. Anything else is refused.
+ */
+function quarantineEnv(repo: string, quarantine: string | null): Record<string, string> {
+  if (quarantine === null) return {};
+  const objects = realpathSync(join(repo, 'objects'));
+  let dir: string;
+  try {
+    dir = realpathSync(resolve(repo, quarantine));
+  } catch {
+    throw new PushRefused('推送的数据不完整，请重试');
+  }
+  if (!dir.startsWith(objects + sep) || !basename(dir).startsWith('tmp_objdir-incoming-')) {
+    throw new PushRefused('推送的数据不在预期的位置，已拒绝');
+  }
+  return { GIT_OBJECT_DIRECTORY: dir, GIT_ALTERNATE_OBJECT_DIRECTORIES: objects };
 }

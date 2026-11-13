@@ -36,6 +36,8 @@ export interface EditorPrefs {                          // 默认值和界面见
   sendOnEnter: boolean;                               // 默认 true（Enter 发送、Shift+Enter 换行）
 }
 export interface SessionView { id: number; current: boolean; userAgent: string | null; ip: string | null; createdAt: number; lastUsedAt: number }
+export type TokenScope = 'git:read' | 'git:write' | 'mcp';           // 个人访问令牌的权限（§7.6、§7.7）；git:write 含 git:read
+export interface AccessTokenView { id: number; name: string; scopes: TokenScope[]; createdAt: number; lastUsedAt: number | null }
 export interface AdminUserView extends UserSummary { email: string | null; createdAt: number; lastSeenAt: number | null; projectCount: number }
 export interface AuditEntry { id: number; userId: number | null; action: string; target: string | null; data: unknown; at: number }
 
@@ -130,7 +132,8 @@ export interface ProjectRow { id: number; name: string; channelId: number; chann
   memoize: boolean; includeOnly: string[] | null; includeOnlyBy: number | null; compileTimeoutMs: number | null; spellLang: 'en' | 'off';
   createdBy: number; createdAt: number; archivedAt: number | null; deletedAt: number | null }
 
-export type SnapshotTrigger = 'idle' | 'interval' | 'manual' | 'pre-restore' | 'restore' | 'import' | 'shutdown' | 'anchor';
+export type SnapshotTrigger = 'idle' | 'interval' | 'manual' | 'pre-restore' | 'restore' | 'import' | 'shutdown' | 'anchor'
+  | 'pull' | 'push';                                               // pull：git fetch 前存下网页上的改动；push：git push 进来的提交（§7.6）
 export interface CommitView { sha: string; parentSha: string | null; authorId: number | null; coauthorIds: number[]; trigger: SnapshotTrigger;
   label: string | null; message: string; filesChanged: number; additions: number; deletions: number; createdAt: number;
   sections: string[] /* 改动涉及的节，如 '3.2 Setup'（§7.4） */ }

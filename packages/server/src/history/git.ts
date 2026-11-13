@@ -62,6 +62,11 @@ export interface GitRunOptions {
    * `truncated: true` and the bytes read so far. Default: unlimited.
    */
   maxStdoutBytes?: number;
+  /**
+   * Extra variables on top of the isolated environment (git push: GIT_OBJECT_DIRECTORY and
+   * GIT_ALTERNATE_OBJECT_DIRECTORIES, to read a push's objects while they are still in quarantine).
+   */
+  env?: Readonly<Record<string, string>>;
 }
 
 export interface GitResult {
@@ -73,6 +78,15 @@ export interface GitResult {
 
 /** Runs git with an isolated environment. `gitDir` (a bare repository) is passed as --git-dir. */
 export class GitRunner {
+  /** The isolated environment (git over HTTP starts `git http-backend` with it, §7.6). */
+  get env(): Readonly<Record<string, string>> {
+    return this.#env;
+  }
+
+  get binary(): string {
+    return this.#binary;
+  }
+
   readonly #env: Record<string, string>;
   readonly #binary: string;
   readonly #timeoutMs: number;
@@ -93,7 +107,8 @@ export class GitRunner {
   run(gitDir: string | null, args: readonly string[], o: GitRunOptions = {}): Promise<GitResult> {
     const argv = this.argv(gitDir, args);
     return new Promise<GitResult>((resolve, reject) => {
-      const child = spawn(this.#binary, argv, { env: this.#env, stdio: ['pipe', 'pipe', 'pipe'], shell: false });
+      const env = o.env ? { ...this.#env, ...o.env } : this.#env;
+      const child = spawn(this.#binary, argv, { env, stdio: ['pipe', 'pipe', 'pipe'], shell: false });
       const out: Buffer[] = [];
       let outBytes = 0;
       let truncated = false;

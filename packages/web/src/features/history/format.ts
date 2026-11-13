@@ -108,6 +108,8 @@ export const TRIGGER_LABELS: Readonly<Record<SnapshotTrigger, string>> = {
   restore: '恢复版本',
   import: '新建或导入',
   shutdown: '服务器重启前保存',
+  pull: 'git pull 前保存',
+  push: 'git push',
 };
 
 export function shortSha(sha: string): string {

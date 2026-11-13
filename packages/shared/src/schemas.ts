@@ -54,6 +54,13 @@ const messageBody = z.string().max(16_384);   // messages.body CHECK
 const username = z.string().min(2).max(32).regex(/^[a-z0-9][a-z0-9_.-]*$/, '用户名只能用小写字母、数字和 _ . -，并以字母或数字开头');
 const displayName = z.string().trim().min(1).max(64);
 const password = z.string().min(PASSWORD_MIN_LENGTH, `密码至少 ${PASSWORD_MIN_LENGTH} 个字符`).max(1024);
+const TOKEN_SCOPES = ['git:read', 'git:write', 'mcp'] as const satisfies readonly T.TokenScope[];
+/** A new personal access token: a name to recognise it by and at least one scope, each once. */
+const createToken = z.strictObject({
+  name: z.string().trim().min(1, '给令牌起个名字').max(64),
+  scopes: z.array(z.enum(TOKEN_SCOPES)).min(1, '至少选一项权限').max(TOKEN_SCOPES.length)
+    .refine(s => new Set(s).size === s.length, '权限不能重复'),
+});
 /**
  * A snapshot sha in a body or query string. Only bounded here: the history handlers answer 404 unless it is
  * 40 lower-case hex digits naming one of the project's snapshots (or 'HEAD' / the empty tree where a diff
@@ -195,6 +202,9 @@ export const API_SCHEMAS: { [K in keyof Api]: z.ZodType<Api[K]['req']> } = {
   'GET /api/me/dictionary': empty,
   'PUT /api/me/dictionary/:word': empty,
   'DELETE /api/me/dictionary/:word': empty,
+  'GET /api/me/tokens': empty,
+  'POST /api/me/tokens': createToken,
+  'DELETE /api/me/tokens/:tokenId': empty,
   'GET /api/users': empty,
   'GET /api/public/info': empty,
 

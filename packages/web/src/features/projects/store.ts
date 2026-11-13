@@ -13,7 +13,7 @@ export type NarrowPane = 'editor' | 'pdf';
 
 /** Commands for the panels (menubar items, rail buttons, the title menu). */
 export type WorkspaceCommand =
-  | 'new-file' | 'new-folder' | 'upload' | 'settings' | 'share' | 'presence' | 'search' | 'shortcuts';
+  | 'new-file' | 'new-folder' | 'upload' | 'settings' | 'share' | 'presence' | 'search' | 'shortcuts' | 'git';
 
 export interface WorkspacePrefs {
   railTab: RailTab;

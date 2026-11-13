@@ -33,7 +33,7 @@ import { sha256hex } from '../storage/blobs.ts';
 import { isDbClosed } from './db-closed.ts';
 import { LabtexDocService } from './docs.ts';
 import { CollabPresence, InputStamps } from './presence.ts';
-import { changedChars, originUserId, pruneRecent } from './text.ts';
+import { changedChars, originReason, originUserId, pruneRecent } from './text.ts';
 
 const log = rootLog.child({ module: 'collab' });
 
@@ -288,7 +288,9 @@ export class Collab {
         if (projectId === null) return;
         // Only the text: writes to Y.Array('recent') are not edits (history, auto-compile ignore them).
         document.getText(YDOC_TEXT).observe((evt, tr) => {
-          docs.emitChanged({ projectId, fileId: dn.id, userId: originUserId(tr.origin), kind: 'edit', chars: changedChars(evt.delta) });
+          docs.emitChanged({
+            projectId, fileId: dn.id, userId: originUserId(tr.origin), kind: 'edit', chars: changedChars(evt.delta), reason: originReason(tr.origin),
+          });
         });
       },
 

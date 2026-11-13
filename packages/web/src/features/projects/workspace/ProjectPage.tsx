@@ -32,6 +32,7 @@ import { createCollabSession } from '../collab/index.ts';
 import { pruneLocalCopies } from '../events.ts';
 import { compileQuery, projectQuery, useProject } from '../data.ts';
 import { ShareDialog } from '../dialogs/ShareDialog.tsx';
+import { GitDialog } from '../dialogs/GitDialog.tsx';
 import { ProjectSettingsDialog } from '../dialogs/ProjectSettingsDialog.tsx';
 import { FileTreePanel } from '../files/FileTreePanel.tsx';
 import { useCurrentFileId, useViewportClass, type ViewportClass } from '../hooks.ts';
@@ -290,7 +291,7 @@ function Workspace({ projectId, vp }: { projectId: number; vp: Exclude<ViewportC
   const narrowPane = useWorkspace(s => s.narrowPane);
   const command = useWorkspace(s => s.command);
   const pendingOpen = useWorkspace(s => s.pendingOpen);
-  const [dialog, setDialog] = useState<'settings' | 'share' | 'shortcuts' | null>(null);
+  const [dialog, setDialog] = useState<'settings' | 'share' | 'shortcuts' | 'git' | null>(null);
   const [railOverlay, setRailOverlay] = useState(false);
   const [chatOverlay, setChatOverlay] = useState(false);
 
@@ -307,7 +308,7 @@ function Workspace({ projectId, vp }: { projectId: number; vp: Exclude<ViewportC
   useEffect(() => {
     if (!command || command.seq === lastSeq.current) return;
     lastSeq.current = command.seq;
-    if (command.name === 'settings' || command.name === 'share' || command.name === 'shortcuts') setDialog(command.name);
+    if (command.name === 'settings' || command.name === 'share' || command.name === 'shortcuts' || command.name === 'git') setDialog(command.name);
   }, [command]);
 
   // ?logs=1 (ARCH §8.1): the PDF pane opens its log panel itself; the page makes sure the pane is shown.
@@ -556,6 +557,7 @@ function Workspace({ projectId, vp }: { projectId: number; vp: Exclude<ViewportC
         {dialog === 'settings' && <ProjectSettingsDialog projectId={projectId} onClose={() => setDialog(null)} />}
         {dialog === 'share' && <ShareDialog projectId={projectId} onClose={() => setDialog(null)} />}
         {dialog === 'shortcuts' && <ShortcutsDialog onClose={() => setDialog(null)} />}
+        {dialog === 'git' && <GitDialog projectId={projectId} onClose={() => setDialog(null)} />}
       </EditorBusContext.Provider>
     </CollabSessionContext.Provider>
   );

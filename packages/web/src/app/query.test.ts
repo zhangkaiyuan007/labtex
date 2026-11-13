@@ -26,7 +26,7 @@ import {
 describe('query keys', () => {
   it('gives every kind of data its own first element', () => {
     const samples = [
-      qk.publicInfo(), qk.users(), qk.sessions(), qk.dictionary(), qk.channels(), qk.channelMembers(1), qk.channelProjects(1),
+      qk.publicInfo(), qk.users(), qk.sessions(), qk.dictionary(), qk.tokens(), qk.channels(), qk.channelMembers(1), qk.channelProjects(1),
       qk.topics(1), qk.recentTopics(), qk.messages(1), qk.channelMessages(1), qk.live(), qk.search({ q: 'x' }), qk.projects(),
       qk.project(1), qk.quotes(1, 2), qk.threads(1), qk.compile(1), qk.builds(1), qk.history(1), qk.invites('site', null),
       qk.adminSettings(), qk.adminUsers(), qk.audit(), qk.adminCompile(),

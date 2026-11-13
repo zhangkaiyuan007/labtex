@@ -1,4 +1,4 @@
-// History endpoints (ARCH §4.4 #78–84, #100, the #88 stub, and GET …/history/commits/:sha; §7.5).
+// History endpoints (ARCH §4.4 #78–84, #100, #88 git over HTTPS, and GET …/history/commits/:sha; §7.5, §7.6).
 //
 // JSON endpoints go through route(); the two binary ones (#81 file, #100 zip) are plain Hono handlers
 // that repeat route()'s order: path parameter → session (401) → project.read (404 / 403) → sha / path
@@ -11,6 +11,7 @@ import type { Deps } from '../contracts.ts';
 import type { App } from '../http/app.ts';
 import { contentDisposition, sendBytes } from '../http/range.ts';
 import { route } from '../http/route.ts';
+import { registerGitRoutes } from './githttp.ts';
 import { downloadType } from './mime.ts';
 import { diffCommits, fileAt, listCommits, notFoundVersion, resolveSha, treeOf } from './queries.ts';
 import { GitHistory } from './service.ts';
@@ -98,8 +99,8 @@ export function registerHistoryRoutes(app: App): void {
     return new Response(h.repos.archive(projectId, sha), { status: 200, headers });
   });
 
-  // #88 — read-only smart HTTP (`git clone`) is phase 2 (§7.6); this phase answers 404.
-  app.all('/git/*', c => c.text('Not Found', 404));
+  // #88 — git over HTTPS: clone, pull and push with a personal access token (§7.6, githttp.ts).
+  registerGitRoutes(app, historyImpl);
 }
 
 /**

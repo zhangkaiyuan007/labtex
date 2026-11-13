@@ -383,3 +383,27 @@
 button.lt-member-more:hover {
   background: var(--lt-bg-hover);
 }
+
+/* GitDialog (DESIGN §2.12.1): the clone line and the rules of pull and push. */
+.lt-git-dialog { font-size: var(--lt-fs-sm); line-height: var(--lt-lh-sm-multi); }
+.lt-git-dialog p { margin: 0 0 var(--lt-space-3); }
+.lt-git-dialog ul { margin: var(--lt-space-3) 0 0; padding-left: var(--lt-space-5); color: var(--lt-text-2); }
+.lt-git-dialog li + li { margin-top: var(--lt-space-1); }
+.lt-git-dialog li code { font-family: var(--lt-font-mono); font-size: var(--lt-fs-xs); }
+.lt-git-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lt-space-2);
+  padding: var(--lt-space-2) var(--lt-space-2) var(--lt-space-2) var(--lt-space-3);
+  border-radius: var(--lt-radius-sm);
+  background: var(--lt-bg-muted);
+}
+.lt-git-copy code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--lt-font-mono);
+  font-size: var(--lt-fs-xs);
+  line-height: var(--lt-lh-xs);
+  overflow-wrap: anywhere;
+  user-select: all;
+}

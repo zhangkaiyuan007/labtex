@@ -296,10 +296,12 @@ describe('live behaviour', () => {
     expect(c).toMatchObject({ trigger: 'idle', authorId: fx.users.editor.id, coauthorIds: [fx.users.owner.id] });
   });
 
-  test('#88 git smart HTTP is a 404 stub', async () => {
-    for (const path of ['/git/1.git/info/refs?service=git-upload-pack', '/git/1.git/git-upload-pack']) {
-      expect((await fetch(`${s.url}${path}`)).status).toBe(404);
-      expect((await fetch(`${s.url}${path}`, { method: 'POST' })).status).toBe(404);
-    }
+  test('#88 git over HTTPS asks for a token (githttp.test.ts covers the protocol)', async () => {
+    const r = await fetch(`${s.url}/git/1.git/info/refs?service=git-upload-pack`);
+    expect(r.status).toBe(401);
+    expect(r.headers.get('WWW-Authenticate')).toContain('Basic');
+    // The wrong method for a part of the protocol, and paths outside it, are not served.
+    expect((await fetch(`${s.url}/git/1.git/info/refs?service=git-upload-pack`, { method: 'POST' })).status).toBe(405);
+    expect((await fetch(`${s.url}/git/1.git/HEAD`)).status).toBe(404);
   });
 });

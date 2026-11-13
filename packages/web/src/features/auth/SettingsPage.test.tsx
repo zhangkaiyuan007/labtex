@@ -1,7 +1,9 @@
 // /settings (DESIGN §2.9 个人设置): profile, colour, password, devices, every EditorPrefs field, the personal
 // dictionary, notifications.
 
-import { DEFAULT_EDITOR_PREFS, type EditorPrefs, type Me, type SessionView } from '@labtex/shared';
+import {
+  claudeMcpCommand, codexMcpCommands, DEFAULT_EDITOR_PREFS, gitCloneCommand, type AccessTokenView, type EditorPrefs, type Me, type SessionView,
+} from '@labtex/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { useSession } from '../../app/stores/session.ts';
@@ -16,6 +18,7 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebK
 let user: Me;
 let words: string[];
 let sessions: SessionView[];
+let tokens: AccessTokenView[];
 
 function serve() {
   return fakeServer({
@@ -30,6 +33,17 @@ function serve() {
       return { ok: true };
     },
     'POST /api/me/password': { ok: true },
+    'GET /api/me/tokens': () => ({ tokens }),
+    'POST /api/me/tokens': ({ body }) => {
+      const b = body as { name: string; scopes: AccessTokenView['scopes'] };
+      const token: AccessTokenView = { id: 31, name: b.name, scopes: b.scopes, createdAt: NOW, lastUsedAt: null };
+      tokens = [token, ...tokens];
+      return { token, secret: `ltx_${'s'.repeat(43)}` };
+    },
+    'DELETE /api/me/tokens/:tokenId': ({ params }) => {
+      tokens = tokens.filter(t => t.id !== Number(params.tokenId));
+      return { ok: true };
+    },
     'GET /api/me/dictionary': () => ({ words }),
     'PUT /api/me/dictionary/:word': ({ params }) => {
       if (!words.includes(params.word!)) words = [...words, params.word!].sort();
@@ -58,6 +72,7 @@ beforeEach(() => {
     { id: 11, current: true, userAgent: CHROME, ip: '203.0.113.7', createdAt: NOW - 86_400_000, lastUsedAt: NOW - 30_000 },
     { id: 12, current: false, userAgent: IPHONE, ip: '198.51.100.20', createdAt: NOW - 5 * 86_400_000, lastUsedAt: NOW - 3 * 3_600_000 },
   ];
+  tokens = [{ id: 30, name: '台式机', scopes: ['git:read', 'git:write'], createdAt: NOW - 86_400_000, lastUsedAt: null }];
   user = signIn({ displayName: '张三', email: 'zhang@example.org', colorIndex: 2, editorPrefs: { ...DEFAULT_EDITOR_PREFS } });
 });
 afterEach(() => {
@@ -70,8 +85,41 @@ describe('SettingsPage', () => {
     serve();
     renderWithApp(<SettingsPage />);
     expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent))
-      .toEqual(['资料', '密码', '登录设备', '外观', '编辑器', '编译', '聊天', '通知']);
+      .toEqual(['资料', '密码', '登录设备', '访问令牌', '外观', '编辑器', '编译', '聊天', '通知']);
     await screen.findByText('2 个词');
+  });
+
+  test('access tokens: listed without secrets; a new one shows its secret once with git, Claude Code and Codex lines; revoke', async () => {
+    const server = serve();
+    renderWithApp(<SettingsPage />);
+    const table = await screen.findByTestId('settings-tokens');
+    // git:write includes git:read: one name, not two.
+    expect(within(table).getByTestId('token-30').textContent).toContain('Git 推送');
+    expect(within(table).getByTestId('token-30').textContent).not.toContain('Git 拉取');
+    expect(within(table).getByText('从未')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('tokens-new'));
+    const dialog = await screen.findByTestId('token-new-dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: '创建' }));
+    expect(within(dialog).getByRole('alert').textContent).toContain('起个名字');
+    fireEvent.change(within(dialog).getByPlaceholderText('比如：我的笔记本'), { target: { value: '笔记本' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '创建' }));
+    const created = await screen.findByTestId('token-created');
+    expect(server.callsTo('POST /api/me/tokens').map(c => c.body)).toEqual([{ name: '笔记本', scopes: ['git:write', 'mcp'] }]);
+    expect(within(created).getByTestId('token-secret').textContent).toBe(`ltx_${'s'.repeat(43)}`);
+    const text = created.textContent ?? '';
+    const secret = `ltx_${'s'.repeat(43)}`;
+    expect(text).toContain(gitCloneCommand(location.origin, '<论文编号>'));
+    expect(text).toContain(claudeMcpCommand(location.origin, secret));
+    for (const line of codexMcpCommands(location.origin, secret)) expect(text).toContain(line);
+    fireEvent.click(within(created).getByRole('button', { name: '完成' }));
+    await waitFor(() => expect(screen.queryByTestId('token-created')).toBeNull());
+
+    fireEvent.click(within(screen.getByTestId('token-30')).getByRole('button', { name: '吊销' }));
+    await findToast('已吊销「台式机」');
+    expect(server.callsTo('DELETE /api/me/tokens/:tokenId').map(c => c.path)).toEqual(['/api/me/tokens/30']);
+    expect(screen.queryByTestId('token-30')).toBeNull();
+    expect(screen.getByTestId('token-31')).toBeTruthy();
   });
 
   test('profile: name and e-mail are saved with [保存]; an empty e-mail is sent as null', async () => {

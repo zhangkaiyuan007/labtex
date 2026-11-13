@@ -60,6 +60,20 @@ export class SlidingWindowLimiter {
     return { ok: true, remaining: this.limit - times.length };
   }
 
+  /** Whether the next hit for `key` would be refused, without counting one. */
+  blocked(key: string): boolean {
+    return this.retryAfter(key) > 0;
+  }
+
+  /** Milliseconds until `key` may hit again (0 = it may now). Counts nothing. */
+  retryAfter(key: string): number {
+    const times = this.#hits.get(key);
+    if (!times) return 0;
+    const from = this.#now() - this.windowMs;
+    const live = times.filter(t => t > from);
+    return live.length >= this.limit ? Math.max(1, live[0]! + this.windowMs - this.#now()) : 0;
+  }
+
   /** Forgets one key, or every key. */
   reset(key?: string): void {
     if (key === undefined) this.#hits.clear();

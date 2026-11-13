@@ -106,6 +106,7 @@ export function TopBar(p: TopBarProps) {
     ...(project && can(project.myRole, 'project.admin') ? [{ id: 'rename', label: '重命名', onSelect: p.onSettings }] : []),
     { id: 'pdf', label: '下载 PDF', onSelect: () => runProjectCommand(p.projectId, 'download-pdf') },
     { id: 'zip', label: '下载源码 zip', onSelect: () => runProjectCommand(p.projectId, 'download-zip') },
+    { id: 'git', label: 'Git 克隆与推送…', onSelect: () => runProjectCommand(p.projectId, 'git') },
     { type: 'separator' },
     { id: 'settings', label: '论文设置', onSelect: p.onSettings },
   ];

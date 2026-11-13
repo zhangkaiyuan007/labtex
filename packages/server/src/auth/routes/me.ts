@@ -6,6 +6,9 @@
 //   GET    /api/me/dictionary            the personal spelling dictionary
 //   PUT    /api/me/dictionary/:word      add a word (idempotent)
 //   DELETE /api/me/dictionary/:word      remove a word (idempotent)
+//   GET    /api/me/tokens                personal access tokens (§7.6): live ones, newest first
+//   POST   /api/me/tokens                a new token; its secret is in this response only
+//   DELETE /api/me/tokens/:tokenId       revoke one of one's own tokens
 
 import { HttpError } from '@labtex/shared';
 import type { SessionView } from '@labtex/shared';
@@ -13,6 +16,7 @@ import type { App } from '../../http/app.ts';
 import { clientIp } from '../../http/client-ip.ts';
 import { route } from '../../http/route.ts';
 import { clearSessionCookie } from '../../http/session.ts';
+import { audit } from '../audit.ts';
 import { hashPassword, verifyPassword } from '../password.ts';
 import type { AuthCore } from '../service.ts';
 import { getUser, parseEditorPrefs, toMe } from '../users.ts';
@@ -113,6 +117,20 @@ export function meRoutes(app: App, core: AuthCore): void {
 
   route(app, 'DELETE /api/me/dictionary/:word', { perm: {} }, ({ params, session }) => {
     db.run(`DELETE FROM user_dictionary WHERE user_id = ? AND word = ?`, session.userId, params.word.normalize('NFC'));
+    return { ok: true };
+  });
+
+  route(app, 'GET /api/me/tokens', { perm: {} }, ({ session }) => ({ tokens: core.tokens.list(session.userId) }));
+
+  route(app, 'POST /api/me/tokens', { perm: {} }, ({ body, session }) => {
+    const created = core.tokens.create(session.userId, body.name, body.scopes);
+    audit(db, session.userId, 'token.create', `token:${created.token.id}`, { name: created.token.name, scopes: created.token.scopes }, core.now());
+    return created;
+  });
+
+  route(app, 'DELETE /api/me/tokens/:tokenId', { perm: {} }, ({ params, session }) => {
+    if (!core.tokens.revoke(session.userId, params.tokenId)) throw new HttpError('not_found', '令牌不存在');
+    audit(db, session.userId, 'token.revoke', `token:${params.tokenId}`, null, core.now());
     return { ok: true };
   });
 }

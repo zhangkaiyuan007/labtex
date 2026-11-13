@@ -192,6 +192,7 @@ function TokenUsage({ secret, scopes }: { secret: string; scopes: readonly Token
             <p>先把令牌放进环境变量（写进 shell 配置文件），再添加：</p>
             <Snippet label="Codex 环境变量" text={codexMcpCommands(origin, secret)[0]} />
             <Snippet label="Codex" text={codexMcpCommands(origin, secret)[1]} />
+            <p>Codex 每次改论文前会请你确认；想免确认，在 <code>~/.codex/config.toml</code> 的 <code>[mcp_servers.labtex]</code> 下加一行 <code>default_tools_approval_mode = "approve"</code>。</p>
           </section>
         </>
       )}

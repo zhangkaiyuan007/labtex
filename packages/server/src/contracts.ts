@@ -23,7 +23,8 @@
 //   - ChangeOrigin.reason 'push' (git push) and 'agent' (an MCP client), and the reason on onProjectChanged events,
 //     so history can tell content that arrived in a pushed commit from content that still has to be snapshotted;
 //   - DocService.moveFile (was WP3-internal): git push and MCP rename files without losing their comments;
-//   - DocService.replaceTextIf: replace only if the text is still what the caller read (no lost keystrokes).
+//   - DocService.replaceTextIf: replace only if the text is still what the caller read (no lost keystrokes);
+//   - CommentService.list / reply / patch: the MCP tools use the same code as #64, #66 and #67.
 
 import type * as Y from 'yjs';
 import type * as T from '@labtex/shared';
@@ -264,4 +265,8 @@ export interface HistoryService {                        // WP6
 
 export interface CommentService {                        // WP8
   createFromMessage(messageId: number, by: number): T.CommentThread;   // WP2 的 "转为批注" 端点调用
+  // phase two（MCP，§7.7）：#64、#66、#67 背后的同一份实现；调用方先查好 comment.read / comment.write
+  list(userId: number, projectId: number, q: { status?: 'open' | 'resolved' | 'all'; fileId?: number }): T.CommentThread[];
+  reply(userId: number, threadId: number, req: { body: string; clientNonce: string }): { message: T.Message; ignoredMentions: number[] };
+  patch(userId: number, role: T.ProjectRole, threadId: number, req: { resolved?: boolean; anchor?: T.AnchorInput }): T.CommentThread;
 }

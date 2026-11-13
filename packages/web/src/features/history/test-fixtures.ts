@@ -10,7 +10,7 @@ export const sha = (n: number) => String(n).repeat(40).slice(0, 40);
 export function commit(n: number, over: Partial<CommitView> = {}): CommitView {
   return {
     sha: sha(n), parentSha: n === 1 ? null : sha(n - 1), authorId: 1, coauthorIds: [], trigger: 'idle', label: null, message: 'Snapshot',
-    filesChanged: 1, additions: 1, deletions: 0, createdAt: n * 1000, sections: [], ...over,
+    filesChanged: 1, additions: 1, deletions: 0, createdAt: n * 1000, sections: [], viaAgent: false, ...over,
   };
 }
 

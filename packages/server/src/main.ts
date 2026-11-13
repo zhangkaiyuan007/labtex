@@ -36,6 +36,7 @@ import { createCollab } from './collab/index.ts';
 import { commentRoutes, createComments } from './comments/index.ts';
 import { compileRoutes, createCompile, createWorkerPort } from './compile/index.ts';
 import { createHistory, historyRoutes } from './history/index.ts';
+import { mcpRoutes } from './mcp/index.ts';
 import { createApp, type App } from './http/app.ts';
 import type {
   AuthService, BootConfig, ChannelService, CollabAdmin, CommentService, CompileService, Deps, DocService, HistoryService,
@@ -126,6 +127,7 @@ export async function startCore(config: BootConfig, opts: CoreOptions = {}): Pro
         commentRoutes(a, deps);
         compileRoutes(a, deps);
         historyRoutes(a, deps);
+        mcpRoutes(a, deps);   // phase two (ARCH §7.7): the one module added after WP0's composition
         opts.mount?.(a, deps);
       },
     });

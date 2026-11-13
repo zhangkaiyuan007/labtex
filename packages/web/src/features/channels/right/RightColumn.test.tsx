@@ -21,7 +21,7 @@ function paper(id: number, name: string, over: Partial<ChannelProjectRow> = {}):
 
 const snapshot: CommitView = {
   sha: 'a'.repeat(40), parentSha: null, authorId: 2, coauthorIds: [], trigger: 'idle', label: null, message: '', filesChanged: 1,
-  additions: 9, deletions: 0, createdAt: NOW - 300_000, sections: ['3.2 Setup'],
+  additions: 9, deletions: 0, createdAt: NOW - 300_000, sections: ['3.2 Setup'], viaAgent: false,
 };
 
 describe('RightColumn · 论文 tab', () => {

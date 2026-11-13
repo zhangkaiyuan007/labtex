@@ -1,5 +1,5 @@
 // The snapshot column (DESIGN §2.7, 320 wide): "● 有未快照的改动 [比较]" (56), sticky day headers (28),
-// snapshot entries (72): time, trigger icon, label pill and short sha; the author and co-authors as a
+// snapshot entries (72): time, trigger icon, label pill, an "AI" mark (edits made through MCP) and short sha; the author and co-authors as a
 // 16px avatar group with their names; "+1,318 −257 · §3.2 §4". Click selects a snapshot, Shift+click a
 // range; ↑ ↓ (with Shift) do the same from the keyboard. Older pages load when the end scrolls into view.
 
@@ -72,6 +72,11 @@ function SnapshotEntry({ c, people, selected, edge, focus, onSelect }: {
           <span className="lt-history-trigger" role="img" aria-label={TRIGGER_LABELS[c.trigger]}><Icon aria-hidden="true" /></span>
         </Tooltip>
         {c.label !== null && <span className="lt-history-label" title={c.label}>{c.label}</span>}
+        {c.viaAgent && (
+          <Tooltip content="包含 AI 助手（Claude Code、Codex 等，经 MCP）写的改动">
+            <span className="lt-history-agent" tabIndex={0}>AI</span>
+          </Tooltip>
+        )}
         <span className="lt-history-commit-sha">{shortSha(c.sha)}</span>
       </div>
       <div className="lt-history-commit-line2">

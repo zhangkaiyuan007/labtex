@@ -21,8 +21,8 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import type { App } from './app.ts';
 import { log } from '../log.ts';
 
-/** Paths the SPA fallback must never answer: they belong to the API, the WebSocket and git. */
-const NOT_SPA = /^\/(?:api|collab|git|healthz)(?:\/|$)/;
+/** Paths the SPA fallback must never answer: they belong to the API, the WebSocket, git and MCP. */
+const NOT_SPA = /^\/(?:api|collab|git|mcp|healthz|\.well-known)(?:\/|$)/;
 
 /**
  * Build files that are not for the browser: source maps (every path, /sw.js.map too) and Vite's .vite/

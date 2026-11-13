@@ -548,7 +548,7 @@ export class FakeHistory implements HistoryService {
     const sha = createHash('sha1').update(`fake-commit-${++this.#counter}`).digest('hex');
     const commit: T.CommitView = {
       sha, parentSha: this.#heads.get(projectId) ?? null, authorId: opts?.by ?? null, coauthorIds: [], trigger, label: opts?.label ?? null,
-      message: `${trigger} snapshot`, filesChanged: 0, additions: 0, deletions: 0, createdAt: Date.now(), sections: [],
+      message: `${trigger} snapshot`, filesChanged: 0, additions: 0, deletions: 0, createdAt: Date.now(), sections: [], viaAgent: false,
     };
     this.#heads.set(projectId, sha);
     this.#dirty.delete(projectId);
@@ -582,6 +582,18 @@ export class FakeComments implements CommentService {
     detachedAt: null, snapshotSha: null, createdBy: by, createdAt: Date.now(), resolvedAt: null, resolvedBy: null,
     promotedMessageId: null, originMessageId: messageId, messages: [],
   });
+
+  list(): T.CommentThread[] {
+    return [];
+  }
+
+  reply(): { message: T.Message; ignoredMentions: number[] } {
+    throw new Error('FakeComments: reply is not faked');
+  }
+
+  patch(): T.CommentThread {
+    throw new Error('FakeComments: patch is not faked');
+  }
 
   createFromMessage(messageId: number, by: number): T.CommentThread {
     this.calls.push({ messageId, by });

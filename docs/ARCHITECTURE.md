@@ -662,6 +662,10 @@ export interface HistoryService {                        // WP6
 
 export interface CommentService {                        // WP8
   createFromMessage(messageId: number, by: number): T.CommentThread;   // WP2 的 "转为批注" 端点调用
+  // phase two（MCP，§7.7）：#64、#66、#67 背后的同一份实现；调用方先查好 comment.read / comment.write
+  list(userId: number, projectId: number, q: { status?: 'open' | 'resolved' | 'all'; fileId?: number }): T.CommentThread[];
+  reply(userId: number, threadId: number, req: { body: string; clientNonce: string }): { message: T.Message; ignoredMentions: number[] };
+  patch(userId: number, role: T.ProjectRole, threadId: number, req: { resolved?: boolean; anchor?: T.AnchorInput }): T.CommentThread;
 }
 ```
 
@@ -684,6 +688,7 @@ export interface CommentService {                        // WP8
 | `server/src/compile/index.ts` | `createCompile(deps, worker: WorkerPort): CompileService`、`createWorkerPort(deps): WorkerPort`、`compileRoutes(app, deps)` |
 | `server/src/history/index.ts` | `createHistory(deps): HistoryService`、`historyRoutes(app, deps)` |
 | `server/src/comments/index.ts` | `createComments(deps): CommentService`、`commentRoutes(app, deps)` |
+| `server/src/mcp/index.ts`（第二阶段） | `mcpRoutes(app, deps)`：§7.7 的 MCP 端点；`main.ts` 在 `historyRoutes` 之后挂载，这是 WP0 之后唯一加进组合根的一行 |
 | `server/src/cli/main.ts` | 可执行入口（WP10） |
 | `server/src/netq/index.ts`（WP0，不是桩） | `InMemoryNetStats`（`NetStatsService` 实现）、`netStatsRoutes(app)`（由 `createApp` 注册，不经 `main.ts`） |
 | `web/src/features/*/index.ts` | 见 §8.4 |
@@ -1404,6 +1409,8 @@ guest 成为频道成员后按 member 那一列算（但没有论文的派生角
 | 104 | `GET /api/me/tokens` | auth；本人未吊销的个人访问令牌，新的在前；不含令牌本身（§7.6） | WP1 |
 | 105 | `POST /api/me/tokens` | auth；`{name, scopes}`，每人最多 20 个；令牌只在这一次响应里出现；写审计 `token.create` | WP1 |
 | 106 | `DELETE /api/me/tokens/:tokenId` | auth（只能吊销自己的，否则 404）；写审计 `token.revoke` | WP1 |
+| 107 | `POST /mcp`（MCP，Streamable HTTP，无状态） | `Authorization: Bearer <个人访问令牌>`，令牌有 `mcp`；每个工具按令牌主人在那篇论文上的角色检查（§7.7）。`GET`/`DELETE /mcp` 405；`/.well-known/oauth-*` 404 | 第二阶段 |
+| 108 | `GET /mcp/pdf/:id/:name`（二进制） | 无需令牌：`get_pdf_link` 发的 15 分钟有效的随机链接，用时主人仍须能读这篇论文（§7.7） | 第二阶段 |
 
 ### 4.5 路由注册与调用约定
 
@@ -1692,7 +1699,8 @@ export type SnapshotTrigger = 'idle' | 'interval' | 'manual' | 'pre-restore' | '
   | 'pull' | 'push';                                               // pull：git fetch 前存下网页上的改动；push：git push 进来的提交（§7.6）
 export interface CommitView { sha: string; parentSha: string | null; authorId: number | null; coauthorIds: number[]; trigger: SnapshotTrigger;
   label: string | null; message: string; filesChanged: number; additions: number; deletions: number; createdAt: number;
-  sections: string[] /* 改动涉及的节，如 '3.2 Setup'（§7.4） */ }
+  sections: string[] /* 改动涉及的节，如 '3.2 Setup'（§7.4） */;
+  viaAgent: boolean /* phase two：包含 AI 助手经 MCP 写的改动（§7.7） */ }
 export interface FileDiff { path: string; oldPath: string | null; status: 'A' | 'M' | 'D' | 'R'; binary: boolean; tooLarge: boolean;
   oldSize: number | null; newSize: number | null; hunks: DiffHunk[] }
 export interface DiffHunk { oldStart: number; oldLines: number; newStart: number; newLines: number; lines: Array<{ t: ' ' | '+' | '-'; s: string }> }
@@ -3085,6 +3093,42 @@ snapshot(projectId, trigger, { label, by }):
 
 迁移 `0600-wp6-git-triggers.sql` 给 `history_commits.trigger` 加了 `pull`、`push`。
 
+
+### 7.7 MCP：让 Claude Code、Codex 直接改论文（第二阶段，`server/src/mcp/`）
+
+**端点**：`POST <publicUrl>/mcp`，Model Context Protocol 的 Streamable HTTP 传输，无状态：每个 POST 是一条 JSON-RPC 消息（或一批），答复是 `application/json`；不开服务器推送流，不发会话 id。只实现工具服务器用得到的部分：`initialize`（答复客户端要的协议版本——认识的，或比我们知道的最新版还新的；否则答我们最新的 `2025-11-25`；附 `instructions`）、通知（202）、`ping`、`tools/list`、`tools/call`。工具执行失败是带 `isError: true` 的结果（模型读得到原因），不是 JSON-RPC 错误。没有用官方 SDK：core 的运行时依赖保持 §1.2 的 8 个。认证同 §7.6 的个人访问令牌，`Authorization: Bearer`，令牌须有 `mcp`；带 `Origin` 的请求必须来自本站（防 DNS rebinding）。每人每分钟最多 300 次调用；`compile` 受 `limits.manualCompilesPer10s`、`post_message` 受 `limits.messagesPer10s` 约束。每次 `initialize` 记一条 info 日志（User-Agent、客户端名、协议版本）。
+
+**接入**（命令模板在 `shared/integrations.ts`，个人设置的令牌对话框直接给出）：
+
+```
+claude mcp add --transport http -s user labtex <publicUrl>/mcp --header "Authorization: Bearer <令牌>"
+export LABTEX_TOKEN=<令牌>
+codex mcp add labtex --url <publicUrl>/mcp --bearer-token-env-var LABTEX_TOKEN
+```
+
+Codex 默认每次调用会改东西的工具前都请求确认；想免确认，在 `~/.codex/config.toml` 的 `[mcp_servers.labtex]` 里加 `default_tools_approval_mode = "approve"`。2026-11-13 用 Claude Code 2.1.323（协议 2025-11-25）和 Codex 0.162.1（2025-06-18）实测：找论文 → 读 → `edit_file` → `compile` 全程走通。
+
+**工具**（`tools.ts`；全部以令牌主人的身份、按主人在该论文上的角色执行，`can()` 与 HTTP API 相同）：
+
+| 工具 | 要求 | 说明 |
+|---|---|---|
+| `list_papers` | — | 能访问的论文：id、名字、频道、我的角色、最近活动、是否归档 |
+| `get_paper` | `project.read` | 文件列表、主文件、编译器、此刻谁在哪个文件哪一节哪一行编辑（presence，§5.7）、上次构建、git clone 命令 |
+| `read_file` | `project.read` | 带行号的文本（可指定起始行和行数） |
+| `search` | `project.read` | 全部文本文件里的字面子串，`path:line: text`，最多 200 条 |
+| `edit_file` | `file.write` | `old_string` → `new_string`，`old_string` 必须恰好出现一次（或 `replace_all`）；用 `replaceTextIf` 写（读写之间有人打字就重读重算，最多 5 次）；**防撞车**：别人 15 s 内在同一文件、改动行 ±2 行内有输入（presence 的 `mode = editing` 和 `line`），就拒绝并说明是谁在哪一行 |
+| `write_file` | `file.write` | 新建文本文件，或整体替换文本文件（逐行 diff，只改变了的行）；二进制文件请用 git |
+| `move_file` · `delete_file` | `file.write` | 改名或移动（文件 id 不变，批注跟着走）；主文件不能删 |
+| `compile` | `compile.run` | 手动 full 编译，等它结束（上限 `compile.fullTimeoutMs + 60 s`），返回结果、页数、前 20 条错误和前 10 条警告（文件、行、消息、上下文，来自 `log.json`） |
+| `get_compile_log` | `project.read` | 最近一次构建原始日志的末尾若干行 |
+| `get_pdf_link` | `project.read` | 最近一次 PDF 的下载链接：`/mcp/pdf/<随机 id>/<论文名>.pdf`，内存里记 15 分钟，不需要令牌，用时主人仍须有角色（`links.ts`） |
+| `list_comments` | `comment.read` | 批注线程：位置、被批注的原文、回复（`CommentService.list`） |
+| `reply_comment` | `comment.write` | 以本人名义回复，正文末尾加"（由 Claude Code 代写）"（名字按 User-Agent 识别：Claude Code、Codex、Cursor、Gemini CLI，其余写"AI 助手"） |
+| `resolve_comment` | `comment.write`（规则同 #67） | 标记解决或重新打开 |
+| `read_discussion` | 论文话题 `canRead` | 论文话题里最近的消息（按读者裁剪） |
+| `post_message` | 论文话题 `canPost` | 以本人名义发到论文话题，同样带"由 … 代写"；不发 @ 通知 |
+
+**写入的标记**：工具写正文时 `ChangeOrigin.reason = 'agent'`。历史照常把这段时间的改动记在令牌主人名下，另外在快照上标 `via_agent`（迁移 `0601`；脏状态里的 `dirty_agent` 跨重启保留），历史页在这样的快照上显示"AI"（DESIGN §2.7），`CommitView.viaAgent`。
 ---
 
 ## 8. 前端架构（`packages/web`）

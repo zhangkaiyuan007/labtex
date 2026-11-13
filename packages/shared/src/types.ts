@@ -136,7 +136,8 @@ export type SnapshotTrigger = 'idle' | 'interval' | 'manual' | 'pre-restore' | '
   | 'pull' | 'push';                                               // pull：git fetch 前存下网页上的改动；push：git push 进来的提交（§7.6）
 export interface CommitView { sha: string; parentSha: string | null; authorId: number | null; coauthorIds: number[]; trigger: SnapshotTrigger;
   label: string | null; message: string; filesChanged: number; additions: number; deletions: number; createdAt: number;
-  sections: string[] /* 改动涉及的节，如 '3.2 Setup'（§7.4） */ }
+  sections: string[] /* 改动涉及的节，如 '3.2 Setup'（§7.4） */;
+  viaAgent: boolean /* phase two：包含 AI 助手经 MCP 写的改动（§7.7） */ }
 export interface FileDiff { path: string; oldPath: string | null; status: 'A' | 'M' | 'D' | 'R'; binary: boolean; tooLarge: boolean;
   oldSize: number | null; newSize: number | null; hunks: DiffHunk[] }
 export interface DiffHunk { oldStart: number; oldLines: number; newStart: number; newLines: number; lines: Array<{ t: ' ' | '+' | '-'; s: string }> }

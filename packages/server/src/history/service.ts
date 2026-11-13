@@ -57,12 +57,14 @@ export interface HistoryOptions {
   gitTimeoutMs?: number;
 }
 
-interface DirtyPart { since: number | null; authors: Map<number, number> }
+interface DirtyPart { since: number | null; authors: Map<number, number>; agent: boolean }
 
 interface ProjectState {
   dirtySince: number | null;
   lastChangeAt: number | null;
   authors: Map<number, number>;
+  /** An MCP client edited (ChangeOrigin 'agent') since the last snapshot (§7.7). */
+  agent: boolean;
   /** Taken out by a snapshot that is still running. */
   inflight: DirtyPart | null;
   /** Memory differs from history_state. */
@@ -154,6 +156,7 @@ export class GitHistory {
       st.dirtySince = row.dirty_since;
       st.lastChangeAt = row.last_change_at ?? row.dirty_since;
       st.authors = parseAuthors(row.dirty_authors);
+      st.agent = row.dirty_agent === 1;
       this.#states.set(row.project_id, st);
       this.#armIdle(row.project_id, st);
     }
@@ -673,15 +676,16 @@ export class GitHistory {
     if (same) {
       st.dirtySince = null;
       st.authors = new Map();
+      st.agent = false;
     }
 
     const createdAt = this.store.nextCommitTime(projectId, now);
     const row: CommitRow = {
       project_id: projectId, sha: p.newSha, parent_sha: from, author_id: userId, coauthor_ids: '[]', trigger: 'push', label: null,
       message: count > 1 ? `${subject}（共 ${count} 个提交）` : subject, sections: JSON.stringify(sections),
-      files_changed: stats.filesChanged, additions: stats.additions, deletions: stats.deletions, created_at: createdAt,
+      files_changed: stats.filesChanged, additions: stats.additions, deletions: stats.deletions, created_at: createdAt, via_agent: 0,
     };
-    this.store.recordCommit(row, p.tree, { since: st.dirtySince, lastChangeAt: st.lastChangeAt, authors: st.authors });
+    this.store.recordCommit(row, p.tree, { since: st.dirtySince, lastChangeAt: st.lastChangeAt, authors: st.authors, agent: st.agent });
     st.stale = false;
     this.#publishCommit(projectId, commitView(row));
     this.store.audit(userId, 'git.push', `project:${projectId}`, { sha: p.newSha, commits: count, files: stats.filesChanged }, now);
@@ -698,10 +702,11 @@ export class GitHistory {
     const st = this.#state(projectId);
     const snap = this.#deps.docs.getProjectSnapshot(projectId);
     // Same tick as the snapshot: changes up to here belong to it, later ones start a new dirty period.
-    const pending: DirtyPart = { since: st.dirtySince, authors: st.authors };
+    const pending: DirtyPart = { since: st.dirtySince, authors: st.authors, agent: st.agent };
     st.inflight = pending;
     st.dirtySince = null;
     st.authors = new Map();
+    st.agent = false;
     let ok = false;
     try {
       const result = await this.#write(projectId, snap, trigger, opts, pending, st);
@@ -712,6 +717,7 @@ export class GitHistory {
       if (!ok) {
         st.dirtySince = minNullable(pending.since, st.dirtySince);
         addWeights(st.authors, pending.authors);
+        st.agent ||= pending.agent;
         st.stale = true;
       }
       this.#maybeForget(projectId, st);
@@ -787,9 +793,9 @@ export class GitHistory {
     const row: CommitRow = {
       project_id: projectId, sha, parent_sha: headSha, author_id: authorId, coauthor_ids: JSON.stringify(coauthorIds), trigger,
       label: opts.label ?? null, message: subject, sections: JSON.stringify(sections), files_changed: stats.filesChanged,
-      additions: stats.additions, deletions: stats.deletions, created_at: createdAt,
+      additions: stats.additions, deletions: stats.deletions, created_at: createdAt, via_agent: pending.agent ? 1 : 0,
     };
-    this.store.recordCommit(row, tree, { since: st.dirtySince, lastChangeAt: st.lastChangeAt, authors: st.authors });
+    this.store.recordCommit(row, tree, { since: st.dirtySince, lastChangeAt: st.lastChangeAt, authors: st.authors, agent: st.agent });
     st.stale = false;
     const view = commitView(row);
     this.#publishCommit(projectId, view);
@@ -892,7 +898,7 @@ export class GitHistory {
   // =================================================================================================
 
   #blankState(): ProjectState {
-    return { dirtySince: null, lastChangeAt: null, authors: new Map(), inflight: null, stale: false, idleTimer: null };
+    return { dirtySince: null, lastChangeAt: null, authors: new Map(), agent: false, inflight: null, stale: false, idleTimer: null };
   }
 
   #state(projectId: number): ProjectState {
@@ -904,6 +910,7 @@ export class GitHistory {
         st.dirtySince = row.dirty_since;
         st.lastChangeAt = row.last_change_at;
         st.authors = parseAuthors(row.dirty_authors);
+        st.agent = row.dirty_agent === 1;
       }
       this.#states.set(projectId, st);
     }
@@ -920,6 +927,7 @@ export class GitHistory {
     // writes are content of the pushed commits, not of the next snapshot: they mark the project dirty (in case
     // the push does not complete) but credit nobody; a completed push clears what it brought (#finishPush).
     if (ev.userId !== null && ev.reason !== 'push') st.authors.set(ev.userId, (st.authors.get(ev.userId) ?? 0) + Math.max(1, ev.chars));
+    if (ev.reason === 'agent') st.agent = true;
     st.stale = true;
     this.#armIdle(ev.projectId, st);
   }
@@ -982,7 +990,8 @@ export class GitHistory {
     const authors = new Map(st.authors);
     if (st.inflight) addWeights(authors, st.inflight.authors);
     try {
-      this.store.saveDirty(projectId, minNullable(st.dirtySince, st.inflight?.since ?? null), st.lastChangeAt, authors);
+      this.store.saveDirty(projectId, minNullable(st.dirtySince, st.inflight?.since ?? null), st.lastChangeAt, authors,
+        st.agent || (st.inflight?.agent ?? false));
       st.stale = st.inflight !== null;
     } catch (err) {
       // e.g. the project row is gone (purged, or a change event for a project this database never had).

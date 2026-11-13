@@ -396,3 +396,15 @@
   padding: var(--lt-space-6) var(--lt-space-4);
   color: var(--lt-text-2);
 }
+
+/* "AI": the snapshot holds edits an MCP client made (ARCH §7.7, DESIGN §2.7). */
+.lt-history-agent {
+  flex: none;
+  padding: 0 var(--lt-space-1);
+  border: 1px solid var(--lt-border);
+  border-radius: var(--lt-radius-xs);
+  color: var(--lt-text-2);
+  font-size: var(--lt-fs-2xs);
+  font-weight: var(--lt-weight-semibold);
+  line-height: var(--lt-lh-2xs);
+}

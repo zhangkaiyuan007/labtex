@@ -66,3 +66,4 @@
   overflow-wrap: anywhere;
   user-select: all;
 }
+.lt-token-usage p code { font-family: var(--lt-font-mono); font-size: var(--lt-fs-xs); }

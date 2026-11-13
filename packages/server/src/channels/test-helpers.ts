@@ -15,6 +15,18 @@ export class MovingComments implements CommentService {
   deps: Deps | null = null;
   readonly calls: Array<{ messageId: number; by: number }> = [];
 
+  list(): T.CommentThread[] {
+    return [];
+  }
+
+  reply(): { message: T.Message; ignoredMentions: number[] } {
+    throw new Error('MovingComments: reply is not needed by WP2');
+  }
+
+  patch(): T.CommentThread {
+    throw new Error('MovingComments: patch is not needed by WP2');
+  }
+
   createFromMessage(messageId: number, by: number): T.CommentThread {
     this.calls.push({ messageId, by });
     const { db, messages } = this.deps!;

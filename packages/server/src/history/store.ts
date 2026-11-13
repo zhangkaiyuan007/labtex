@@ -8,11 +8,13 @@ export interface CommitRow {
   project_id: number; sha: string; parent_sha: string | null; author_id: number | null; coauthor_ids: string;
   trigger: SnapshotTrigger; label: string | null; message: string; sections: string; files_changed: number;
   additions: number; deletions: number; created_at: number;
+  /** 1 = holds edits an MCP client made (0601). */
+  via_agent: number;
 }
 
 export interface StateRow {
   project_id: number; head_sha: string | null; tree_files: string; dirty_since: number | null;
-  last_change_at: number | null; dirty_authors: string;
+  last_change_at: number | null; dirty_authors: string; dirty_agent: number;
 }
 
 /** Page size of GET …/history when the client gives none, and the most it may ask for (§7.5). */
@@ -32,7 +34,7 @@ export function commitView(r: CommitRow): CommitView {
   return {
     sha: r.sha, parentSha: r.parent_sha, authorId: r.author_id, coauthorIds: jsonArray<number>(r.coauthor_ids), trigger: r.trigger,
     label: r.label, message: r.message, filesChanged: r.files_changed, additions: r.additions, deletions: r.deletions,
-    createdAt: r.created_at, sections: jsonArray<string>(r.sections),
+    createdAt: r.created_at, sections: jsonArray<string>(r.sections), viaAgent: r.via_agent === 1,
   };
 }
 
@@ -99,29 +101,30 @@ export class HistoryStore {
   }
 
   /** Writes the dirty bookkeeping only (the periodic flush and no-change snapshots). */
-  saveDirty(projectId: number, dirtySince: number | null, lastChangeAt: number | null, authors: ReadonlyMap<number, number>): void {
+  saveDirty(projectId: number, dirtySince: number | null, lastChangeAt: number | null, authors: ReadonlyMap<number, number>, agent = false): void {
     this.db.run(
-      `INSERT INTO history_state(project_id, dirty_since, last_change_at, dirty_authors) VALUES (?, ?, ?, ?)
+      `INSERT INTO history_state(project_id, dirty_since, last_change_at, dirty_authors, dirty_agent) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(project_id) DO UPDATE SET dirty_since = excluded.dirty_since, last_change_at = excluded.last_change_at,
-                                             dirty_authors = excluded.dirty_authors`,
-      projectId, dirtySince, lastChangeAt, authorsJson(authors));
+                                             dirty_authors = excluded.dirty_authors, dirty_agent = excluded.dirty_agent`,
+      projectId, dirtySince, lastChangeAt, authorsJson(authors), agent ? 1 : 0);
   }
 
   /** The new commit row and the new head, tree and (remaining) dirty state, atomically. */
   recordCommit(row: CommitRow, tree: Record<string, string>,
-               dirty: { since: number | null; lastChangeAt: number | null; authors: ReadonlyMap<number, number> }): void {
+               dirty: { since: number | null; lastChangeAt: number | null; authors: ReadonlyMap<number, number>; agent?: boolean }): void {
     this.db.tx(() => {
       this.db.run(
         `INSERT INTO history_commits(project_id, sha, parent_sha, author_id, coauthor_ids, trigger, label, message, sections,
-                                     files_changed, additions, deletions, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                                     files_changed, additions, deletions, created_at, via_agent)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         row.project_id, row.sha, row.parent_sha, row.author_id, row.coauthor_ids, row.trigger, row.label, row.message, row.sections,
-        row.files_changed, row.additions, row.deletions, row.created_at);
+        row.files_changed, row.additions, row.deletions, row.created_at, row.via_agent);
       this.db.run(
-        `INSERT INTO history_state(project_id, head_sha, tree_files, dirty_since, last_change_at, dirty_authors) VALUES (?, ?, ?, ?, ?, ?)
+        `INSERT INTO history_state(project_id, head_sha, tree_files, dirty_since, last_change_at, dirty_authors, dirty_agent) VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(project_id) DO UPDATE SET head_sha = excluded.head_sha, tree_files = excluded.tree_files,
-           dirty_since = excluded.dirty_since, last_change_at = excluded.last_change_at, dirty_authors = excluded.dirty_authors`,
-        row.project_id, row.sha, JSON.stringify(tree), dirty.since, dirty.lastChangeAt, authorsJson(dirty.authors));
+           dirty_since = excluded.dirty_since, last_change_at = excluded.last_change_at, dirty_authors = excluded.dirty_authors,
+           dirty_agent = excluded.dirty_agent`,
+        row.project_id, row.sha, JSON.stringify(tree), dirty.since, dirty.lastChangeAt, authorsJson(dirty.authors), dirty.agent ? 1 : 0);
     });
   }
 

@@ -55,6 +55,28 @@ describe('preload error recovery', () => {
     expect(shouldReloadAfterPreloadError(1000, 61_000)).toBe(true);
   });
 
+  it('keeps the page usable offline without consuming the next online reload', () => {
+    const target = new EventTarget();
+    const storage = memoryStorage();
+    const reload = vi.fn();
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const off = installPreloadRecovery({ target, storage, reload });
+    try {
+      const offlineError = preloadError();
+      target.dispatchEvent(offlineError);
+      expect(offlineError.defaultPrevented).toBe(false);
+      expect(reload).not.toHaveBeenCalled();
+      expect(storage.getItem(PRELOAD_RELOAD_KEY)).toBeNull();
+
+      online.mockReturnValue(true);
+      target.dispatchEvent(preloadError());
+      expect(reload).toHaveBeenCalledTimes(1);
+    } finally {
+      online.mockRestore();
+      off();
+    }
+  });
+
   it('reloads once on a failed chunk and leaves a repeated failure to the error boundary', () => {
     const target = new EventTarget();
     const storage = memoryStorage();

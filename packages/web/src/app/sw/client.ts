@@ -84,7 +84,7 @@ export interface PreloadRecoveryOptions {
   now?: () => number;
 }
 
-/** Reloads once when a lazy chunk fails to load (vite:preloadError). Returns the function that uninstalls it. */
+/** Reloads once for a failed lazy chunk while online. Returns the function that uninstalls it. */
 export function installPreloadRecovery(opts: PreloadRecoveryOptions = {}): () => void {
   const target = opts.target ?? window;
   const reload = opts.reload ?? (() => location.reload());
@@ -92,6 +92,9 @@ export function installPreloadRecovery(opts: PreloadRecoveryOptions = {}): () =>
   const storage = opts.storage === undefined ? safeSessionStorage() : opts.storage;
 
   const onError = (e: Event) => {
+    // An optional chunk (e.g. the deferred CJK stylesheet) can fail just as connectivity drops.
+    // Let its caller handle the failure. Reloading can replace a working page with a browser error.
+    if (navigator.onLine === false) return;
     let last: number | null = null;
     try {
       const raw = storage?.getItem(PRELOAD_RELOAD_KEY);

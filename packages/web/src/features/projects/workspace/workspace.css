@@ -65,11 +65,6 @@
   min-width: 0;
 }
 
-.lt-ws-top-gap {
-  width: var(--lt-space-2);
-  flex: none;
-}
-
 .lt-ws-top-mid {
   flex: none;
 }
@@ -79,6 +74,15 @@
   align-items: center;
   gap: var(--lt-space-2);
   flex: none;
+}
+
+/* Keep the pane switch and actions reachable even with several collaborators. */
+.lt-ws[data-vp='narrow'] .lt-ws-top {
+  gap: var(--lt-space-2);
+}
+
+.lt-ws[data-vp='narrow'] .lt-ws-top-right {
+  gap: var(--lt-space-1);
 }
 
 .lt-ws-crumb {
@@ -105,6 +109,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--lt-space-1);
+  min-width: 0;
   max-width: 320px;
   height: var(--lt-control-sm);
   padding: 0 var(--lt-space-1-5);
@@ -129,10 +134,17 @@
   white-space: nowrap;
 }
 
+.lt-ws-title > svg {
+  flex: none;
+}
+
 .lt-menubar {
   display: flex;
+  flex: none;
+  margin-inline-start: var(--lt-space-3);
   align-items: center;
   gap: var(--lt-space-0-5);
+  white-space: nowrap;
 }
 
 .lt-menubar-trigger {
@@ -184,6 +196,26 @@
   font-weight: var(--lt-weight-semibold);
   color: var(--lt-live-text);
   white-space: nowrap;
+}
+
+@media (max-width: 719px) {
+  .lt-ws-crumb-name,
+  .lt-ws-crumb-sep,
+  .lt-ws-share .lt-btn-label {
+    display: none;
+  }
+
+  .lt-ws-share.lt-btn {
+    padding: 0;
+    width: var(--lt-control-sm);
+  }
+
+  .lt-ws-crumb {
+    display: grid;
+    place-items: center;
+    flex: 0 0 var(--lt-control-xs);
+    height: var(--lt-control-sm);
+  }
 }
 
 .lt-ws-people {

@@ -4,7 +4,15 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--lt-bg-surface);
+}
+
+/* Align actions, filters and rows while keeping the separators full bleed. */
+.lt-plist-head,
+.lt-plist-bar,
+.lt-plist-body {
+  padding-inline: var(--lt-list-gutter);
 }
 
 .lt-plist-head {
@@ -12,8 +20,11 @@
   align-items: center;
   gap: var(--lt-space-2);
   height: var(--lt-header-h);
-  padding: 0 var(--lt-space-6) 0 var(--lt-space-3);
   border-bottom: 1px solid var(--lt-border-subtle);
+}
+
+.lt-plist-back {
+  margin-inline-start: calc(-1 * var(--lt-space-2));
 }
 
 .lt-plist-sep {
@@ -25,6 +36,7 @@
 .lt-plist-title {
   flex: 1;
   margin: 0;
+  white-space: nowrap;
   font-size: var(--lt-fs-md);
   line-height: var(--lt-lh-md);
   font-weight: var(--lt-weight-semibold);
@@ -41,16 +53,16 @@
   justify-content: space-between;
   gap: var(--lt-space-4);
   min-height: var(--lt-subbar-h);
-  padding: 0 var(--lt-space-6);
+  padding-block: var(--lt-space-2);
   border-bottom: 1px solid var(--lt-border-subtle);
 }
 
 .lt-plist-filter {
-  width: 240px;
+  max-width: var(--lt-list-filter-w);
 }
 
 .lt-plist-body {
-  padding: 0 var(--lt-space-6) var(--lt-space-6);
+  padding-block: var(--lt-space-4) var(--lt-space-6);
 }
 
 .lt-plist-note {
@@ -78,7 +90,8 @@
 .lt-plist-table th {
   height: var(--lt-control-md);
   padding: 0 var(--lt-space-2);
-  border-bottom: 1px solid var(--lt-border-subtle);
+  background: var(--lt-bg-sidebar);
+  border-bottom: 1px solid var(--lt-border);
   font-size: var(--lt-fs-xs);
   line-height: var(--lt-lh-xs);
   font-weight: var(--lt-weight-semibold);
@@ -156,6 +169,13 @@
   white-space: nowrap;
 }
 
+.lt-plist-channel a {
+  display: block;
+  max-width: min(20vw, var(--lt-list-max) / 5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .lt-plist-time {
   font-size: var(--lt-fs-xs);
   color: var(--lt-text-3);
@@ -173,16 +193,24 @@
 }
 
 @media (max-width: 599px) {
-  .lt-plist-head,
-  .lt-plist-bar,
-  .lt-plist-body {
-    padding-inline: var(--lt-space-3);
+  .lt-plist-back.lt-btn {
+    padding-inline: var(--lt-space-2);
+    min-height: var(--lt-control-md);
+  }
+  .lt-plist-back .lt-btn-label,
+  .lt-plist-sep {
+    display: none;
   }
   .lt-plist-bar {
     flex-wrap: wrap;
+    gap: var(--lt-space-2);
+    padding-block: 0 var(--lt-space-3);
   }
   .lt-plist-filter {
-    width: 100%;
+    max-width: none;
+  }
+  .lt-plist-body {
+    padding-top: var(--lt-space-3);
   }
   .lt-plist-table th:nth-child(2),
   .lt-plist-table td:nth-child(2),

@@ -135,7 +135,9 @@ export function TopBar(p: TopBarProps) {
           onClick={() => project && navigate(links.topic(project.channelId, project.topicId, channel?.slug))}
         />
         {channel && (
-          <Link className="lt-ws-crumb" href={links.channel(channel.id, channel.slug)}># {channel.name}</Link>
+          <Link className="lt-ws-crumb" href={links.channel(channel.id, channel.slug)} title={channel.name} aria-label={`# ${channel.name}`}>
+            #<span className="lt-ws-crumb-name"> {channel.name}</span>
+          </Link>
         )}
         {channel && <span className="lt-ws-crumb-sep" aria-hidden>›</span>}
         {project ? (
@@ -148,7 +150,6 @@ export function TopBar(p: TopBarProps) {
         ) : (
           <Skeleton width={160} height={16} />
         )}
-        <span className="lt-ws-top-gap" />
         {!p.narrow && <Menubar projectId={p.projectId} role={project?.myRole ?? null} ctx={p.ctx} hasSelection={p.hasSelection} />}
         {leftItems.map(({ id, component: C }) => <C key={id} projectId={p.projectId} />)}
       </div>
@@ -216,7 +217,7 @@ export function TopBar(p: TopBarProps) {
             <button type="button" className="lt-ws-presence" aria-label={presenceLabel(people.map(st => ({ name: st.user.name, editing: isEditing(st) })), meEditing)}>
               <AvatarStack
                 size={24}
-                max={5}
+                max={p.narrow ? 2 : 5}
                 label={people.map(st => st.user.name).join('、')}
                 users={people.map(st => ({ id: st.user.id, name: st.user.name, colorIndex: st.user.colorIndex, editing: isEditing(st), idle: serverNowMs - st.lastInputAt > threshold }))}
                 avatarTestId={u => T.presenceAvatar(u.id)}
@@ -244,7 +245,8 @@ export function TopBar(p: TopBarProps) {
             <IconButton size="sm" label="布局" icon={<LayoutPanelLeft size={18} />} menu tooltipPlacement="bottom" />
           </Menu>
         )}
-        <Button size="sm" variant="primary" icon={<UserPlus size={16} />} onClick={p.onShare} data-testid="share">共享</Button>
+        <Button className="lt-ws-share" size="sm" variant="primary" aria-label="共享" title="共享"
+                icon={<UserPlus size={16} />} onClick={p.onShare} data-testid="share">共享</Button>
         <IconButton
           size="sm"
           label={p.chatOpen ? '收起讨论栏' : '打开讨论栏'}

@@ -152,6 +152,8 @@
   --lt-header-h: 48px; --lt-toolbar-h: 40px; --lt-subbar-h: 36px; --lt-formatbar-h: 32px;
   --lt-left-w: 320px; --lt-left-min: 280px; --lt-left-max: 420px; --lt-rail-w: 64px;
   --lt-info-w: 360px; --lt-timeline-max: 760px; --lt-bubble-max: 480px; --lt-bubble-rich-max: 672px;
+  --lt-list-max: 1120px; --lt-list-filter-w: 240px;
+  --lt-list-gutter: max(var(--lt-space-6), (100% - var(--lt-list-max)) / 2);
   --lt-card-w: 384px; --lt-ws-rail-w: 40px; --lt-ws-panel-w: 240px; --lt-chat-w: 340px;
   --lt-review-w: 230px; --lt-review-mini-w: 24px; --lt-splitter-w: 7px; --lt-splitter-h: 6px;
 
@@ -179,6 +181,13 @@
   --lt-user-sel-alpha: 22%;
   --lt-user-recent-alpha: 10%;
   --lt-obj-tint-alpha: 8%;
+}
+
+@media (max-width: 899px) {
+  :root { --lt-list-gutter: var(--lt-space-4); }
+}
+@media (max-width: 599px) {
+  :root { --lt-list-gutter: var(--lt-space-3); }
 }
 
 /* 强制主题 */

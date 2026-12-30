@@ -102,7 +102,7 @@ export function ProjectListPage() {
   return (
     <main className="lt-plist">
       <header className="lt-plist-head">
-        <Button variant="ghost" size="sm" icon={<ArrowLeft />} onClick={() => navigate(links.home())}>返回</Button>
+        <Button className="lt-plist-back" aria-label="返回" variant="ghost" size="sm" icon={<ArrowLeft />} onClick={() => navigate(links.home())}>返回</Button>
         <span className="lt-plist-sep" aria-hidden="true" />
         <h1 className="lt-plist-title">论文</h1>
         {!isGuest && (
@@ -173,7 +173,7 @@ export function ProjectListPage() {
                       </span>
                     </td>
                     <td className="lt-plist-channel">
-                      {cname !== null ? <Link href={links.channel(p.channelId)} onClick={e => e.stopPropagation()}># {cname}</Link> : '—'}
+                      {cname !== null ? <Link href={links.channel(p.channelId)} title={cname} onClick={e => e.stopPropagation()}># {cname}</Link> : '—'}
                     </td>
                     <td><RoleBadge role={p.myRole} /></td>
                     <td className="lt-plist-time">

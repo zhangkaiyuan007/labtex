@@ -140,6 +140,16 @@
 
 ### 2.0 栅格与断点
 
+#### 布局取舍
+
+课题组最常做的事是找回一篇论文、对照 PDF 改源码、和同事讨论。列表要便于沿列扫读，编辑器则要尽量保留正文宽度。下面的尺寸由 labtex 自己选定，沿用 §3 的字体、颜色和控件。
+
+- 参照 [Fluent 2 的布局](https://fluent2.microsoft.design/layout) 和 [Atlassian 的间距](https://atlassian.design/foundations/spacing)，以 4px 为常用步长。图标与文字留 4–8px，同排控件留 8–12px，不同功能组留 16–24px。工具栏内的细分隔可用 2px。
+- 参照 [Carbon 的间距刻度](https://www.carbondesignsystem.com/building-blocks/foundations/spacing/overview) 和 [Ant Design 的自适应布局](https://ant.design/docs/spec/layout/)，给最近会话和论文列表统一边距、表头和行高。内容最多 1120px，标题列吸收剩余宽度。消息时间线继续限宽 760px，编辑器和 PDF 随分隔条伸缩。
+- 参照 [Material 3 的主次窗格](https://developer.android.com/develop/ui/compose/layouts/adaptive/canonical-layouts) 和 [Apple HIG 的层级与适配](https://developer.apple.com/design/human-interface-guidelines/layout)，宽度不足时将辅助栏收进抽屉，保留明确的打开入口。工具栏先给操作按钮留空间，再省略长标题。按窗格实际宽度检查，即使在大屏，讨论栏也可能只有 340px。
+
+#### 视口与分栏
+
 | 断点名 | 视口宽 | 应用外壳 | 频道视图 | 论文工作区 |
 |---|---|---|---|---|
 | `mobile` | ≤ 599 | 单栏全屏层，逐层推入（2.10） | 话题列表、时间线各占一屏 | 只读：PDF / 讨论两个 tab（批注、大纲 v2，见 ARCH §12.2 Q7） |
@@ -345,6 +355,8 @@
 
 #### 首页 `/`：最近会话
 
+标题行右侧用“全部论文”直达 `/projects`。600–899px 时标题左侧保留“频道列表”按钮，打开与话题页相同的抽屉。长频道名在筛选按钮内省略。表头用 `--lt-bg-sidebar`，表体用 `--lt-bg-surface`。无人编辑且编译成功时，“打开论文”和通过标记一起显示。
+
 没有打开任何频道时，中间区显示最近会话表 [ZL §3.4][BZ §4.5]。数据：`GET /api/topics/recent`（ARCH #94，带 `participantIds`、`participated`），论文列的在编辑人数和编译状态来自 `presence.project` 和 `Topic.compileStatus`：
 
 ```
@@ -538,7 +550,7 @@
 
 #### 顶栏 40
 
-底色 `--lt-bg-surface`，底部 1px `--lt-border-subtle`，`padding 0 8px`，左中右三段之间留 12 [OL §1.2]。
+底色 `--lt-bg-surface`，底部 1px `--lt-border-subtle`，`padding 0 8px`，左中右三段之间留 12 [OL §1.2]。整行不换行。标题与频道名可收缩，菜单文字、下拉箭头和视图切换控件保持完整。
 
 - **左段**：
   - ← 28px 按钮：回到论文话题；
@@ -695,7 +707,7 @@
 - 左边 1px `--lt-border`，底色 `--lt-bg-surface`。
 - 用**紧凑消息行**，不用气泡：340 宽放气泡太挤，Twitch 的聊天行在这个宽度上更实用。和气泡是同一个组件的两种密度，分组规则、锚点卡、系统行都一样。
 - 输入框里的 ⚓ 按钮：编辑器里有选区时才可点，把当前选区作为锚点附到这条消息上。
-- 头部的 ⇥ 把讨论栏折叠成 0。折叠状态按论文记住。
+- 头部先按两端按钮组的实际宽度预留空间，短标题居中，长标题单行省略。⇥ 把讨论栏折叠成 0。折叠状态按论文记住。
 - 能弹出成独立窗口：`/p/:projectId/chat`。两种形态是同一个组件 `ProjectChatPanel`（`variant = 'column' | 'popout'`，ARCH §8.2）。
 - 只有论文角色、不是频道成员的人（例如受邀的访客）也能在这里读写这篇论文的话题（ARCH §4.3），但 ↗"在频道中打开"对他们隐藏。
 
@@ -705,7 +717,7 @@
 |---|---|
 | 1200–1599 | PDF 打开时讨论栏默认折叠；用户手动打开后，按论文记住 |
 | 900–1199 | rail 面板默认收起；打开时以 240 宽覆盖在编辑器上（`--lt-shadow-3`）。讨论栏以覆盖层打开，宽 340 |
-| 600–899 | 编辑器和 PDF 只显示一个，顶栏中间放分段控件 [编辑 \| PDF]（28 高）；菜单栏收进 ⋯ |
+| 600–899 | 编辑器和 PDF 只显示一个，顶栏中间放分段控件 [编辑 \| PDF]（28 高），菜单栏收进 ⋯。顶栏组间距 8，右段控件间距 4，头像最多占两格。低于 720 时频道链接缩成 #，共享按钮只显示图标，保留完整的无障碍名称 |
 | < 600 | 见 2.10 移动端 |
 
 ### 2.5 批注
@@ -1113,6 +1125,8 @@
 
 **论文列表 `/projects`**：
 
+顶栏、筛选行和表格共用 §3.8 的列表宽度与边距。标题和频道名过长时单行省略，保留原文提示。手机上返回按钮仅显示箭头，筛选框独占一行，表格保留名称、时间和操作三列。
+
 ```
 ┌ 头部 48：论文 ─────────────────────────────────────────── [导入 zip]  [+ 新建论文] ┐
 │ [全部] [已归档] [回收站]                                     🔍 筛选______________ │ 36 tab 行
@@ -1434,6 +1448,9 @@ md 对话框，标题"Git 克隆与推送"，只有 [完成]。内容 13/20：
 | `--lt-rail-w` | 64 | 应用 rail / 条带 |
 | `--lt-info-w` | 360 | 频道右栏（Telegram 408 [TG §1]） |
 | `--lt-timeline-max` | 760 | 时间线内容宽 [TG §1] |
+| `--lt-list-max` | 1120 | 最近会话和论文列表的内容宽度上限，超出部分两侧均分 |
+| `--lt-list-gutter` | 12 / 16 / 24 | 列表最小单侧边距，分别用于 <600、600–899、≥900 |
+| `--lt-list-filter-w` | 240 | 列表筛选框宽度上限，手机上占满可用宽度 |
 | `--lt-bubble-max` / `-rich-max` | 480 / 672 | 纯文字气泡 / 带卡片的气泡 [TG §9.4] |
 | `--lt-card-w` | 384 | 生命周期卡片 [BZ §2.3] |
 | `--lt-ws-rail-w` / `--lt-ws-panel-w` | 40 / 240 | 工作区 rail / 文件面板 |
@@ -1489,7 +1506,9 @@ md 对话框，标题"Git 克隆与推送"，只有 [完成]。内容 13/20：
 - **主题切换**：直接换，不像 Telegram 那样在 200ms 里逐帧插值；切换的那一帧禁用所有 transition。
 - **减少动效**（`prefers-reduced-motion: reduce`，或个人设置里打开）：`--lt-dur-fast/base/layer` 变成 0；跳转高亮直接显示 2 秒后移除；编译按钮的条纹停在原地不动；"编辑中"的脉动关掉；只保留 ≤ 100ms 的颜色过渡。
 
-### 3.11 `tokens.css` 草案
+### 3.11 `tokens.css`
+
+此代码块与 `packages/web/src/app/styles/tokens.css` 同步，由同目录的 `tokens.test.ts` 校验。
 
 ```css
 /* packages/web/src/app/styles/tokens.css — labtex 设计 token v0.1
@@ -1646,6 +1665,8 @@ md 对话框，标题"Git 克隆与推送"，只有 [完成]。内容 13/20：
   --lt-header-h: 48px; --lt-toolbar-h: 40px; --lt-subbar-h: 36px; --lt-formatbar-h: 32px;
   --lt-left-w: 320px; --lt-left-min: 280px; --lt-left-max: 420px; --lt-rail-w: 64px;
   --lt-info-w: 360px; --lt-timeline-max: 760px; --lt-bubble-max: 480px; --lt-bubble-rich-max: 672px;
+  --lt-list-max: 1120px; --lt-list-filter-w: 240px;
+  --lt-list-gutter: max(var(--lt-space-6), (100% - var(--lt-list-max)) / 2);
   --lt-card-w: 384px; --lt-ws-rail-w: 40px; --lt-ws-panel-w: 240px; --lt-chat-w: 340px;
   --lt-review-w: 230px; --lt-review-mini-w: 24px; --lt-splitter-w: 7px; --lt-splitter-h: 6px;
 
@@ -1673,6 +1694,13 @@ md 对话框，标题"Git 克隆与推送"，只有 [完成]。内容 13/20：
   --lt-user-sel-alpha: 22%;
   --lt-user-recent-alpha: 10%;
   --lt-obj-tint-alpha: 8%;
+}
+
+@media (max-width: 899px) {
+  :root { --lt-list-gutter: var(--lt-space-4); }
+}
+@media (max-width: 599px) {
+  :root { --lt-list-gutter: var(--lt-space-3); }
 }
 
 /* 强制主题 */
@@ -2124,7 +2152,7 @@ html, body {
 ```
 
 - 基本规格照 Buzz 的 Attachment [BZ §2.3]：宽 384，最大 100%，在时间线里居中；`radius 16`；1px `--lt-border`；`--lt-bg-surface` 底；亮色加 `--lt-shadow-1`；`padding 10px 12px`。
-- 图标区 36，`radius 8`（Buzz 是 6），`--lt-bg-muted` 底，图标 18；图标区和文字间隔 12。
+- 图标区 36，紧凑讨论栏中为 28，文档图块随图标区缩放。`radius 8`，`--lt-bg-muted` 底，图标 18，图标区和文字间隔 12。
 - 按钮行右对齐，按钮间隔 8，用 secondary sm（28）。
 
 | 变体（`SystemEvent.type`） | 图标区 | 标题 | 描述 | 按钮 |

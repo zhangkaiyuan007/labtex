@@ -33,7 +33,6 @@ interface Group {
   entries(): MenuEntry[];
 }
 
-const GAP = 2;
 const ANY_FILE: ReadonlySet<string> = new Set([ACTIONS.undo.id, ACTIONS.redo.id, ACTIONS.indentMore.id, ACTIONS.indentLess.id]);
 
 export function FormatToolbar({ view, readOnly, latex, sectionLabel, selectionActions }: FormatToolbarProps) {
@@ -133,7 +132,7 @@ export function FormatToolbar({ view, readOnly, latex, sectionLabel, selectionAc
   return (
     <div className="lt-editor-format" role="toolbar" aria-label="格式" ref={visible.containerRef}>
       {shown.map((g, i) => (
-        <div key={g.key} className="lt-editor-fmt-group" data-group={g.key} ref={visible.groupRef(g.key)}>
+        <div key={g.key} className="lt-editor-fmt-group" data-group={g.key}>
           {i > 0 && <span className="lt-editor-fmt-sep" aria-hidden="true" />}
           {g.render()}
         </div>
@@ -155,18 +154,21 @@ export function FormatToolbar({ view, readOnly, latex, sectionLabel, selectionAc
 function useFittingGroups(keys: readonly string[]) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widths = useRef(new Map<string, number>());
-  const elements = useRef(new Map<string, HTMLElement>());
   const [count, setCount] = useState(keys.length);
   const keysKey = keys.join(',');
 
   useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    const groups = container.querySelectorAll<HTMLElement>(':scope > [data-group]');
     const measure = () => {
-      for (const [key, el] of elements.current) if (el.isConnected && el.offsetWidth > 0) widths.current.set(key, el.offsetWidth);
-      const available = container.clientWidth;
-      if (available <= 0) return;
-      const more = 24 + GAP;
+      if (!container.clientWidth) return;
+      groups.forEach(el => widths.current.set(el.dataset.group!, el.getBoundingClientRect().width));
+      // clientWidth includes both gutters. Reserve the same space as the xs overflow button.
+      const style = getComputedStyle(container);
+      const available = container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const gap = parseFloat(style.columnGap);
+      const more = parseFloat(style.getPropertyValue('--lt-control-xs')) + gap;
       let used = 0;
       let fit = keys.length;
       for (let i = 0; i < keys.length; i++) {
@@ -177,23 +179,17 @@ function useFittingGroups(keys: readonly string[]) {
           fit = i;
           break;
         }
-        used += w + GAP;
+        used += w + gap;
       }
-      setCount(c => (c === fit ? c : fit));
+      setCount(fit);
     };
     measure();
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
     ro?.observe(container);
+    // A changed heading label or a newly loaded font can resize a group without resizing the pane.
+    groups.forEach(el => ro?.observe(el));
     return () => ro?.disconnect();
-    // keysKey: re-measure when the set of groups changes (selection actions registered).
-  }, [keysKey]);
+  }, [keysKey, count]);
 
-  return {
-    containerRef,
-    count: Math.min(count, keys.length),
-    groupRef: (key: string) => (el: HTMLElement | null) => {
-      if (el) elements.current.set(key, el);
-      else elements.current.delete(key);
-    },
-  };
+  return { containerRef, count: Math.min(count, keys.length) };
 }

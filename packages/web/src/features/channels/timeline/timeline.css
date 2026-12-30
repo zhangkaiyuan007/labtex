@@ -505,7 +505,7 @@
 .lt-life-icon svg { width: 18px; height: 18px; }
 .lt-life-card[data-tone="danger"] .lt-life-icon { background: var(--lt-danger-fill); color: var(--lt-text-on-accent); }
 .lt-life-bang { font-weight: var(--lt-weight-semibold); font-size: 18px; }
-.lt-life-icon .lt-doc-tile { width: 36px; height: 36px; }
+.lt-life-card .lt-life-icon .lt-doc-tile { width: 100%; height: 100%; }
 .lt-life-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lt-life-title { display: flex; align-items: center; gap: 8px; font-size: var(--lt-fs-base); line-height: var(--lt-lh-base); font-weight: var(--lt-weight-semibold); color: var(--lt-text-1); }
 .lt-life-title-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -515,7 +515,7 @@
 .lt-life-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .lt-timeline[data-variant="compact"] .lt-sys-row { margin: 6px 12px; }
 .lt-timeline[data-variant="compact"] .lt-life-card { width: 100%; padding: 8px 10px; }
-.lt-timeline[data-variant="compact"] .lt-life-icon { width: 28px; height: 28px; }
+.lt-timeline[data-variant="compact"] .lt-life-icon { width: var(--lt-control-sm); height: var(--lt-control-sm); }
 
 /* ---------------------------------------------------------------- back to bottom, chat pill */
 

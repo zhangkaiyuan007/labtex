@@ -1,0 +1,4 @@
+interface:
+  display_name: "labtex 前端布局"
+  short_description: "按项目设计规范改进论文、频道和工作区布局，用浏览器验证不同屏幕尺寸"
+  default_prompt: "使用 $labtex-ui 检查并优化 labtex 页面布局，用长标题和不同视口验证实际效果。"

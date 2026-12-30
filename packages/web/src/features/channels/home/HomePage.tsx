@@ -8,8 +8,9 @@
 
 import { HttpError, RECENT_TOPICS_DEFAULT, type Channel } from '@labtex/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, Files, Menu as MenuIcon, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { Link } from 'wouter';
 import { apiWith } from '../../../app/api.ts';
 import { NotifyPromptBanner } from '../../../app/layout/NotifyPromptBanner.tsx';
 import { links, navigate } from '../../../app/links.ts';
@@ -19,6 +20,7 @@ import { T } from '../../../app/testids.ts';
 import { AvatarStack } from '../../../app/ui/Avatar.tsx';
 import { Badge } from '../../../app/ui/Badge.tsx';
 import { Button } from '../../../app/ui/Button.tsx';
+import { IconButton } from '../../../app/ui/IconButton.tsx';
 import { Input } from '../../../app/ui/Input.tsx';
 import { Menu, type MenuEntry } from '../../../app/ui/Menu.tsx';
 import { Skeleton } from '../../../app/ui/Skeleton.tsx';
@@ -34,7 +36,7 @@ import { RightColumn } from '../right/RightColumn.tsx';
 import { useChannelsStore } from '../store.ts';
 import { NewChannelDialog } from '../ui/dialogs.tsx';
 import { ChannelAvatar, TopicIcon } from '../ui/icons.tsx';
-import { useDebounced, useSearchShortcuts } from '../ui/hooks.ts';
+import { useBreakpoint, useDebounced, useSearchShortcuts } from '../ui/hooks.ts';
 import { appendPage, filterRecent, moveCell, NO_FILTERS, paperCell, sortRecent, type HomeFilters, type HomeSort } from './table.ts';
 import './home.css';
 
@@ -54,6 +56,8 @@ export function HomePage() {
   usePageTitle('最近会话 · labtex');
   useIdlePrefetch();
   useSearchShortcuts({ here: false });
+  const tablet = useBreakpoint() === 'tablet';
+  const setDrawerOpen = useChannelsStore(s => s.setDrawerOpen);
   const searching = useChannelsStore(s => s.rightOpen && s.rightMode === 'search');
   const closeSearch = useChannelsStore(s => s.closeSearch);
   const [filters, setFilters] = useState<HomeFilters>(NO_FILTERS);
@@ -111,7 +115,11 @@ export function HomePage() {
     <div className="lt-home">
       <NotifyPromptBanner />
       <div className="lt-home-inner">
-        <h1 className="lt-home-title">最近会话</h1>
+        <header className="lt-home-head">
+          {tablet && <IconButton label="频道列表" icon={<MenuIcon />} size="md" onClick={() => setDrawerOpen(true)} />}
+          <h1 className="lt-home-title">最近会话</h1>
+          <Link className="lt-home-projects" href={links.projects()}><Files size={16} aria-hidden />全部论文</Link>
+        </header>
         <FilterBar channels={channels ?? []} filters={filters} onFilters={setFilters} text={text} onText={setText} />
         <div className="lt-home-scroll">
           <table className="lt-home-table" aria-label="最近会话" aria-busy={loading || undefined}>
@@ -203,7 +211,7 @@ function FilterBar({ channels, filters, onFilters, text, onText }: {
     <div className="lt-home-filters" role="group" aria-label="筛选">
       <Menu items={items} label="选择频道">
         <button type="button" className="lt-home-channel-pick">
-          频道：{current?.name ?? '全部'}
+          <span>频道：{current?.name ?? '全部'}</span>
           <ChevronDown aria-hidden="true" />
         </button>
       </Menu>
@@ -211,7 +219,7 @@ function FilterBar({ channels, filters, onFilters, text, onText }: {
       <Check label="我参与的" checked={filters.mine} onChange={v => onFilters({ ...filters, mine: v })} />
       <Check label="只看论文" checked={filters.papersOnly} onChange={v => onFilters({ ...filters, papersOnly: v })} />
       <Input className="lt-home-text" value={text} onChange={e => onText(e.target.value)} placeholder="筛选话题" aria-label="筛选话题"
-             leading={<Search aria-hidden="true" />} />
+             leading={<Search size={16} aria-hidden="true" />} />
     </div>
   );
 }
@@ -273,13 +281,14 @@ function HomeRow({ topic: t, index, channel, paper }: {
       <td className="lt-home-paper">
         {paper && t.projectId !== null && (
           <a className="lt-home-paper-link" href={links.project(t.projectId)} data-row={index} data-col={COL_PAPER}
+             title={`打开论文 · ${t.title}`}
              onClick={follow(links.project(t.projectId))} {...hover}>
+            {paper.editing === 0 && (paper.status === null || paper.status === 'ok') && <span className="lt-home-open">打开论文</span>}
             {paper.editing > 0 && (
               <span className="lt-home-live"><span className="lt-live-dot" aria-hidden="true" />{paper.editing} 人在编辑</span>
             )}
             {paper.status === 'ok' && <span className="lt-home-build" data-status="ok" aria-label="编译通过">✓</span>}
             {(paper.status === 'errors' || paper.status === 'failed') && <span className="lt-home-build" data-status="failed">✖ 编译失败</span>}
-            {paper.editing === 0 && paper.status === null && <span className="lt-home-open">打开论文</span>}
           </a>
         )}
       </td>

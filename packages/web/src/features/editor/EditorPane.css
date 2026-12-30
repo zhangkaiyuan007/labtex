@@ -127,7 +127,7 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--lt-space-0-5);
   height: var(--lt-formatbar-h);
   padding: 0 var(--lt-space-2);
   background: var(--lt-bg-surface);
@@ -138,7 +138,7 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--lt-space-0-5);
 }
 .lt-editor-fmt-sep {
   width: 1px;

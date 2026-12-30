@@ -74,7 +74,7 @@ describe('hints', () => {
       'hint_no_author_given', 'hint_somethings_wrong_perhaps_a_missing_item', 'hint_misplaced_noalign',
       'hint_no_line_here_to_end', 'hint_verb_ended_by_end_of_line', 'hint_illegal_unit_of_measure_pt_inserted',
       'hint_extra_right', 'hint_missing_begin_document', 'hint_mismatched_environment2', 'hint_mismatched_environment3',
-      'hint_mismatched_environment4',
+      'hint_mismatched_environment4', 'hint_missing_character_there_is_no_in_font',
     ];
     expect([...HINT_RULE_IDS].sort()).toEqual([...ruleIds].sort());
     for (const id of ruleIds) {

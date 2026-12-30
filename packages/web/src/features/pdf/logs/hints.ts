@@ -98,6 +98,9 @@ const HINTS: Readonly<Record<string, LogHint>> = {
   hint_mismatched_environment2: UNMATCHED_BEGIN,
   hint_mismatched_environment3: UNMATCHED_BEGIN,
   hint_mismatched_environment4: UNMATCHED_BEGIN,
+  hint_missing_character_there_is_no_in_font: same(
+    '当前字体缺少部分字符，PDF 中可能出现空白。请换用包含这些字符的字体。如果写的是中文，可以用 XeLaTeX 编译，并在导言区加入 `\\usepackage[UTF8]{ctex}`。',
+  ),
 };
 
 /** The Chinese hint of a rule, or null when there is none (the entry then shows only the log text). */

@@ -179,6 +179,34 @@ test.describe('compile and PDF @integration', () => {
     }
   });
 
+  test('Chinese text warns about missing glyphs, then renders after adding ctex', async ({ browser }) => {
+    test.skip(ENGINE === 'fake', 'requires real CJK font embedding');
+    const main = [
+      '\\documentclass{article}',
+      '\\begin{document}',
+      '\\section{引言}',
+      '测试中文正文。',
+      '\\end{document}',
+    ].join('\n');
+    const project = await seed(browser, main, { compiler: 'xelatex', fastPass: false });
+    const { ctx, page } = await open(browser, 'alice', project);
+    try {
+      await page.getByTestId(T.compile).click();
+      const first = await nextBuild(page, null);
+      await page.getByRole('button', { name: /^日志和输出文件/ }).click();
+      await expect(page.getByTestId(T.logEntry(0))).toContainText('\\usepackage[UTF8]{ctex}');
+      await page.getByRole('button', { name: '返回 PDF' }).click();
+
+      await typeAt(page, 1, '\\usepackage[UTF8]{ctex}');
+      await page.getByTestId(T.compile).click();
+      await nextBuild(page, first);
+      await expect(pdfText(page).first()).toContainText('引言');
+      await expect(pdfText(page).first()).toContainText('测试中文正文');
+    } finally {
+      await ctx.close();
+    }
+  });
+
   test('a manual compile shows the preview first, then the full build replaces it', async ({ browser }) => {
     fakeEngineOnly();
     const project = await seed(browser, paper({ directives: ['delay=1500'] }));

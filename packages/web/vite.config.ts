@@ -13,11 +13,12 @@
 // only shipped (≈ 200 files, 6 MB of dist).
 
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import pdfjs from 'pdfjs-dist/package.json' with { type: 'json' };
+import { defineConfig, normalizePath, type Plugin } from 'vite';
 import { precacheFromManifest, type SwBuild, type ViteManifest } from './src/app/sw/routing.ts';
 
 const CORE = process.env.LABTEX_CORE_URL ?? 'http://127.0.0.1:3001';
@@ -25,6 +26,22 @@ const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 const FONT_FILE = /\.(?:woff2?|ttf|otf|eot)$/i;
 const SW_ENTRY = 'sw';
+
+// PDF.js requests CMaps by name. Version the directory and ship its license with it.
+function pdfCMaps(): Plugin {
+  const dir = fileURLToPath(import.meta.resolve('pdfjs-dist/cmaps/'));
+  const dest = `assets/pdfjs-${pdfjs.version}/cmaps/`;
+  return {
+    name: 'labtex:pdf-cmaps',
+    config(_, { command }) {
+      const url = command === 'serve' ? `/@fs/${normalizePath(dir)}` : `/${dest}`;
+      return { define: { 'import.meta.env.LABTEX_PDF_CMAP_URL': JSON.stringify(url) } };
+    },
+    writeBundle({ dir: outDir }) {
+      cpSync(dir, join(outDir!, dest), { recursive: true });
+    },
+  };
+}
 
 /** PostCSS: keeps only the woff2 source of each @font-face (runs after @import inlining, before url rewriting). */
 const woff2Only = {
@@ -65,7 +82,7 @@ function serviceWorkerBuild(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), serviceWorkerBuild()],
+  plugins: [react(), pdfCMaps(), serviceWorkerBuild()],
   css: { postcss: { plugins: [woff2Only] } },
   server: {
     port: 5173,

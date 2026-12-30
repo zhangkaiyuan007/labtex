@@ -87,6 +87,20 @@ describe('parseCompileLog', () => {
     expect([parsed.errors, parsed.warnings, parsed.typesetting]).toEqual([1, 1, 1]);
   });
 
+  test('missing glyphs warn once per font and source file, including wrapped XeTeX lines', () => {
+    const first = 'Missing character: There is no 随 (U+968F) in font [lmroman12-bold]:mapping=tex-\ntext;!';
+    const second = 'Missing character: There is no 便 (U+4FBF) in font [lmroman12-bold]:mapping=tex-\ntext;!';
+    const body = 'Missing character: There is no 你 (U+4F60) in font [lmroman10-regular]!';
+    const log = ['(main.tex', first, second, body, '(part.tex', body, ')', ')'].join('\n');
+    const { parsed } = parseCompileLog({ log, mainPath: 'main.tex', fileIds: { 'main.tex': 1, 'part.tex': 2 } });
+    expect(parsed).toMatchObject({ errors: 0, warnings: 3 });
+    expect(parsed.entries.map(e => e.fileId)).toEqual([1, 1, 2]);
+    expect(parsed.entries[0]).toMatchObject({
+      level: 'warning', ruleId: 'hint_missing_character_there_is_no_in_font', line: null,
+      message: first.replace('\n', ''), raw: [first, second].map(s => s.replace('\n', '')).join('\n'),
+    });
+  });
+
   test('distribution files keep their path and get no fileId', () => {
     const { parsed } = parseCompileLog({ log: readLog('overleaf/biber-warnings.log'), mainPath: 'main.tex', fileIds: { 'main.tex': 1 } });
     const first = parsed.entries[0]!;

@@ -11,12 +11,14 @@
 //   - a file stack entry may be a bare file name with a TeX-ish extension, because tectonic logs
 //     `(main.tex` where TeX Live logs `(./main.tex` (the original required a `/` in the path);
 //   - `listFiles()` flattens the file tree (used for the "this project could use pdflatex" hint);
+//   - plain "Missing character" lines become warnings, grouped by file and font when deduplicating;
 //   - the package name is regex-escaped before it goes into the multi-line warning prefix regex, and
 //     parseParensForFilenames() loops instead of recursing once per parenthesis;
 //   - TypeScript tidied for strict mode and erasable syntax; behaviour is otherwise unchanged.
 
 const LOG_WRAP_LIMIT = 79;
 const LATEX_WARNING_REGEX = /^LaTeX(?:3| Font)? Warning: (.*)$/;
+const MISSING_CHARACTER_REGEX = /^(Missing character: There is no .+? in font (.+))$/;
 const HBOX_WARNING_REGEX = /^(Over|Under)full \\(v|h)box/;
 const PACKAGE_WARNING_REGEX = /^((?:Package|Class|Module) \b.+\b Warning:.*)$/;
 // This is used to parse the line number from common latex warnings
@@ -112,6 +114,8 @@ export default class LatexParser {
           this.parseRunawayArgumentError();
         } else if (this.currentLineIsWarning()) {
           this.parseSingleWarningLine(LATEX_WARNING_REGEX);
+        } else if (this.currentLine.startsWith('Missing character: ')) {
+          this.parseSingleWarningLine(MISSING_CHARACTER_REGEX);
         } else if (this.currentLineIsHboxWarning()) {
           this.parseHboxLine();
         } else if (this.currentLineIsPackageWarning()) {
@@ -308,13 +312,22 @@ export default class LatexParser {
   postProcess(data: LatexLogEntry[]): ParseResult {
     const all: LatexLogEntry[] = [];
     const errorsByLevel: Record<'error' | 'warning' | 'typesetting', LatexLogEntry[]> = { error: [], warning: [], typesetting: [] };
-    const hashes = new Set<string>();
+    const seen = new Map<string, LatexLogEntry>();
     for (const item of data) {
-      const hash = item.raw;
-      if (this.ignoreDuplicates && hashes.has(hash)) continue;
+      if (this.ignoreDuplicates) {
+        // TeX emits a line per occurrence. Keep one example in the summary and the
+        // entire group in the expandable log, without merging two source files.
+        const font = item.level === 'warning' && item.message.match(MISSING_CHARACTER_REGEX)?.[2];
+        const key = font ? `${item.file ?? ''}\0${font}` : item.raw;
+        const previous = seen.get(key);
+        if (previous) {
+          if (font) previous.raw += '\n' + item.raw;
+          continue;
+        }
+        seen.set(key, item);
+      }
       errorsByLevel[item.level].push(item);
       all.push(item);
-      hashes.add(hash);
     }
     return {
       errors: errorsByLevel.error,
@@ -369,7 +382,7 @@ class LogText {
         this.lines.push(currentLine);
       }
     }
-    this.row = 0;
+    this.row = -1; // nextLine advances before reading.
   }
 
   nextLine(): string | false {

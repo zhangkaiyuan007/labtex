@@ -23,6 +23,9 @@ export { pdfjsLib };
  * font path compilation for it to switch off), so it is left out: an unknown key would only be ignored.
  */
 export const PDF_LOAD_PARAMS = {
+  // XeTeX may embed CJK fonts without ToUnicode. PDF.js fetches the matching Adobe CMap on demand.
+  cMapUrl: import.meta.env.LABTEX_PDF_CMAP_URL,
+  cMapPacked: true,
   disableAutoFetch: true,
   disableStream: true,
   rangeChunkSize: 131072,
